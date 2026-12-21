@@ -302,9 +302,14 @@ export const MockupPage = () => {
       <div className="mockup-mist" aria-hidden />
       <div className="relative z-[1] mx-auto max-w-3xl px-4 py-8 md:py-12">
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-          <Link to="/" className="mockup-btn !min-w-0 px-4 text-sm">
-            ← Live site
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link to="/" className="mockup-btn !min-w-0 px-4 text-sm">
+              ← Live site
+            </Link>
+            <Link to="/mockup/hall" className="mockup-btn !min-w-0 px-4 text-sm">
+              Hall of Fame
+            </Link>
+          </div>
           <p className="text-xs uppercase tracking-[0.14em] text-[color:var(--mg-muted)]">
             /mockup · multi-color glass lab
           </p>

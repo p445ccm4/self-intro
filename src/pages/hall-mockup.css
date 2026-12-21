@@ -1,0 +1,429 @@
+/* Hall of Fame stone mockup — four switchable material studies */
+
+.hall-root {
+  --hall-ink: #2c261c;
+  --hall-muted: #5c5346;
+  --hall-gold: #b0892e;
+  --hall-gold-deep: #8a6414;
+  --hall-gold-light: #e4c56a;
+  --hall-plaque: #f4f1ea;
+  --hall-wall: #ece8df;
+  --hall-vein: rgb(120 112 98 / 0.18);
+  --hall-serif: "Cormorant Garamond", "Palatino Linotype", Palatino, "Times New Roman", serif;
+  --hall-sans: "Source Sans 3", "Segoe UI", system-ui, sans-serif;
+
+  position: relative;
+  isolation: isolate;
+  min-height: 100vh;
+  overflow-x: hidden;
+  color: var(--hall-ink);
+  background: var(--hall-wall);
+  font-family: var(--hall-sans);
+}
+
+.hall-root[data-style="marble"] {
+  --hall-wall: #f3f1ec;
+  --hall-plaque: #f7f5f0;
+  --hall-ink: #2a261f;
+  --hall-muted: #5a5348;
+  --hall-vein: rgb(110 108 102 / 0.22);
+}
+
+.hall-root[data-style="jade"] {
+  --hall-wall: #f4efe4;
+  --hall-plaque: #f7f1e4;
+  --hall-ink: #3a2f22;
+  --hall-muted: #6a5b48;
+  --hall-gold: #c4a15a;
+  --hall-gold-deep: #9a7430;
+  --hall-gold-light: #ead7a0;
+  --hall-vein: rgb(168 140 96 / 0.16);
+}
+
+.hall-root[data-style="plaques"] {
+  --hall-wall: #e7e1d6;
+  --hall-plaque: #f6f3ec;
+  --hall-ink: #2b2722;
+  --hall-muted: #5e564c;
+}
+
+.hall-root[data-style="name"] {
+  --hall-wall: #efece6;
+  --hall-plaque: #f5f2eb;
+  --hall-ink: #26231e;
+  --hall-muted: #585248;
+}
+
+.hall-wall,
+.hall-grain {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+}
+
+.hall-wall {
+  z-index: 0;
+  background:
+    radial-gradient(ellipse 70% 45% at 12% 8%, rgb(255 255 255 / 0.55), transparent 58%),
+    radial-gradient(ellipse 55% 40% at 92% 18%, rgb(210 204 192 / 0.28), transparent 60%),
+    radial-gradient(ellipse 50% 35% at 40% 88%, rgb(255 255 255 / 0.35), transparent 62%),
+    var(--hall-wall);
+}
+
+.hall-root[data-style="jade"] .hall-wall {
+  background:
+    radial-gradient(ellipse 70% 50% at 18% 10%, rgb(255 250 238 / 0.7), transparent 58%),
+    radial-gradient(ellipse 50% 40% at 88% 22%, rgb(214 190 150 / 0.22), transparent 62%),
+    radial-gradient(ellipse 45% 35% at 50% 90%, rgb(255 248 232 / 0.4), transparent 60%),
+    var(--hall-wall);
+}
+
+.hall-grain {
+  z-index: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.62;
+  mix-blend-mode: multiply;
+}
+
+.hall-root[data-style="jade"] .hall-grain {
+  opacity: 0.38;
+}
+
+.hall-root[data-style="plaques"] .hall-grain {
+  opacity: 0.48;
+}
+
+.hall-root[data-style="name"] .hall-grain {
+  opacity: 0.7;
+}
+
+.hall-crack {
+  position: fixed;
+  z-index: 1;
+  width: 4.5rem;
+  height: 7.5rem;
+  pointer-events: none;
+  overflow: visible;
+}
+
+.hall-crack path {
+  fill: none;
+  stroke: var(--hall-gold);
+  stroke-width: 1.35;
+  stroke-linecap: round;
+  opacity: 0.72;
+}
+
+.hall-crack-a { top: 0.4rem; right: 1.1rem; }
+.hall-crack-b { top: 18rem; left: 0.6rem; }
+.hall-crack-c { top: 8rem; left: 1.2rem; }
+.hall-crack-d { bottom: 6rem; right: 0.8rem; }
+
+.hall-shell {
+  position: relative;
+  z-index: 2;
+  width: min(100%, 46rem);
+  margin: 0 auto;
+  padding: 1.25rem 1rem 3.5rem;
+}
+
+.hall-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+  margin-bottom: 1.25rem;
+}
+
+.hall-nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.hall-chip,
+.hall-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.15rem;
+  padding: 0 0.8rem;
+  border-radius: 999px;
+  border: 1px solid rgb(80 68 48 / 0.16);
+  background: rgb(255 252 246 / 0.72);
+  color: var(--hall-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.7);
+}
+
+.hall-chip[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--hall-gold) 55%, transparent);
+  background: color-mix(in srgb, var(--hall-gold-light) 35%, white);
+  color: var(--hall-gold-deep);
+}
+
+.hall-note {
+  margin: 0 0 1.1rem;
+  color: var(--hall-muted);
+  font-size: 0.8rem;
+  line-height: 1.45;
+}
+
+.hall-plaque {
+  position: relative;
+  border-radius: 1.15rem;
+  background:
+    linear-gradient(165deg, rgb(255 255 255 / 0.55), rgb(255 255 255 / 0.08) 42%, rgb(120 108 88 / 0.06)),
+    var(--hall-plaque);
+  border: 1px solid rgb(255 255 255 / 0.55);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.85),
+    inset 0 -10px 18px rgb(90 78 58 / 0.06),
+    0 14px 28px rgb(70 58 40 / 0.12);
+}
+
+.hall-hero {
+  padding: 2rem 1.25rem 1.7rem;
+  text-align: center;
+}
+
+.hall-root[data-style="marble"] .hall-hero {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.35), rgb(232 226 214 / 0.55)),
+    var(--hall-plaque);
+  box-shadow:
+    inset 0 3px 10px rgb(70 62 48 / 0.18),
+    inset 0 -1px 0 rgb(255 255 255 / 0.55),
+    0 10px 22px rgb(70 58 40 / 0.1);
+}
+
+.hall-root[data-style="jade"] .hall-hero {
+  border-color: color-mix(in srgb, var(--hall-gold) 42%, white);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.8),
+    0 0 0 1px color-mix(in srgb, var(--hall-gold) 28%, transparent),
+    0 16px 30px rgb(90 70 40 / 0.12);
+}
+
+.hall-name,
+.hall-section-title {
+  margin: 0;
+  font-family: var(--hall-serif);
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  line-height: 1.15;
+}
+
+.hall-name {
+  font-size: clamp(2.15rem, 6.4vw, 3.45rem);
+  font-weight: 700;
+}
+
+.hall-role {
+  margin: 0.85rem 0 0;
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: var(--hall-ink);
+}
+
+.hall-summary {
+  max-width: 34rem;
+  margin: 0.9rem auto 0;
+  color: var(--hall-muted);
+  font-size: 0.98rem;
+  line-height: 1.6;
+}
+
+.hall-rule {
+  width: 5.5rem;
+  height: 1px;
+  margin: 0.85rem auto 0;
+  background: linear-gradient(90deg, transparent, var(--hall-gold), transparent);
+}
+
+.hall-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.55rem;
+  margin-top: 1.35rem;
+}
+
+.hall-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.45rem;
+  height: 2.45rem;
+  border-radius: 999px;
+  color: var(--hall-ink);
+  text-decoration: none;
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.8), rgb(236 230 218 / 0.9));
+  border: 1px solid rgb(90 78 58 / 0.12);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 4px 10px rgb(70 58 40 / 0.1);
+}
+
+.hall-section {
+  margin-top: 2rem;
+}
+
+.hall-section-title {
+  margin-bottom: 1rem;
+  text-align: center;
+  font-size: clamp(1.45rem, 4vw, 2rem);
+}
+
+.hall-cards {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.hall-card {
+  padding: 1rem 1.05rem 1.05rem;
+}
+
+.hall-card-kicker {
+  margin: 0;
+  color: var(--hall-muted);
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+}
+
+.hall-card h3 {
+  margin: 0.2rem 0 0;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--hall-ink);
+}
+
+.hall-card p {
+  margin: 0.2rem 0 0;
+  color: var(--hall-muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.hall-skills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+  padding: 1rem;
+}
+
+.hall-skill {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.85rem;
+  padding: 0 0.7rem;
+  border-radius: 999px;
+  border: 1px solid rgb(90 78 58 / 0.12);
+  background: rgb(255 252 246 / 0.7);
+  color: var(--hall-ink);
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+/* 1. White marble: debossed gold-filled titles */
+.hall-root[data-style="marble"] .hall-name,
+.hall-root[data-style="marble"] .hall-section-title {
+  color: var(--hall-gold-deep);
+  background: linear-gradient(180deg, #f3dc8d, #c49a32 42%, #7d5a12);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 1px 0 rgb(255 255 255 / 0.85))
+    drop-shadow(0 -1.5px 0 rgb(62 44 12 / 0.55))
+    drop-shadow(1px 1px 0 rgb(90 64 16 / 0.18));
+}
+
+.hall-root[data-style="marble"] .hall-role {
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.65),
+    0 -1px 0 rgb(70 58 40 / 0.22);
+}
+
+/* 2. White jade: embossed warm gold titles */
+.hall-root[data-style="jade"] .hall-name,
+.hall-root[data-style="jade"] .hall-section-title {
+  color: #8a6424;
+  text-shadow:
+    0 -1px 0 rgb(255 250 236 / 0.95),
+    0 1px 0 rgb(255 255 255 / 0.35),
+    0 2px 0 rgb(120 88 36 / 0.28),
+    0 3px 6px rgb(90 64 24 / 0.2);
+}
+
+.hall-root[data-style="jade"] .hall-role {
+  text-shadow:
+    0 -1px 0 rgb(255 250 236 / 0.8),
+    0 1px 0 rgb(90 70 40 / 0.18);
+}
+
+/* 3. Stone plaques: light carve, flat readable body */
+.hall-root[data-style="plaques"] .hall-name,
+.hall-root[data-style="plaques"] .hall-section-title {
+  color: #3a332b;
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.85),
+    0 -1px 0 rgb(70 60 45 / 0.35),
+    1px 1px 0 rgb(70 60 45 / 0.08);
+}
+
+.hall-root[data-style="plaques"] .hall-card,
+.hall-root[data-style="plaques"] .hall-skills-wrap {
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 10px 18px rgb(70 58 40 / 0.12);
+}
+
+/* 4. Carve the name only */
+.hall-root[data-style="name"] .hall-hero {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.hall-root[data-style="name"] .hall-name {
+  color: var(--hall-gold-deep);
+  background: linear-gradient(180deg, #f0d78a, #c49a3a 46%, #8d6918);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  filter:
+    drop-shadow(0 1px 0 rgb(255 255 255 / 0.8))
+    drop-shadow(0 -1.5px 0 rgb(70 52 18 / 0.5));
+}
+
+.hall-root[data-style="name"] .hall-section-title,
+.hall-root[data-style="name"] .hall-role,
+.hall-root[data-style="name"] .hall-card h3 {
+  text-shadow: none;
+  filter: none;
+  background: none;
+  -webkit-text-fill-color: unset;
+  color: var(--hall-ink);
+}
+
+@media (min-width: 768px) {
+  .hall-shell {
+    padding: 1.75rem 1.25rem 4rem;
+  }
+
+  .hall-hero {
+    padding: 2.5rem 2rem 2rem;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .hall-grain {
+    opacity: 0.2;
+  }
+}
