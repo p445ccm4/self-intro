@@ -1,10 +1,10 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { FileText, Github, Linkedin, Mail, MessageCircle } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
 import './hall-mockup.css';
 
-type HallStyle = 'marble' | 'jade' | 'plaques' | 'name';
+type HallStyle = 'marble' | 'jade' | 'plaques' | 'name' | 'monolith' | 'heaven' | 'relief';
 
 const STYLES: { id: HallStyle; label: string; note: string }[] = [
   {
@@ -26,6 +26,21 @@ const STYLES: { id: HallStyle; label: string; note: string }[] = [
     id: 'name',
     label: '4 只刻姓名',
     note: '只有姓名做金色雕刻，其餘文字全部平面。',
+  },
+  {
+    id: 'monolith',
+    label: '5 整塊石',
+    note: '整頁是同一塊白雲石，內容凹刻在石面上。捲動時石紋與內容一起移動。',
+  },
+  {
+    id: 'heaven',
+    label: '6 天堂石',
+    note: '背景是白濛濛的天空，每個區塊都是獨立的一塊石。',
+  },
+  {
+    id: 'relief',
+    label: '7 立體石',
+    note: '沿用原本版面，但石邊不規則，左上受光、右下陰影，立體感更強。',
   },
 ];
 
@@ -50,12 +65,25 @@ export const HallMockupPage = () => {
   const style: HallStyle = isHallStyle(param) ? param : 'marble';
   const active = useMemo(() => STYLES.find((item) => item.id === style)!, [style]);
   const { personal } = portfolioData;
+  const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (!isHallStyle(param)) {
       setSearchParams({ style }, { replace: true });
     }
   }, [param, setSearchParams, style]);
+
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root) return;
+    const syncHeight = () => {
+      root.style.setProperty('--hall-page-h', `${root.scrollHeight}px`);
+    };
+    syncHeight();
+    const observer = new ResizeObserver(syncHeight);
+    observer.observe(root);
+    return () => observer.disconnect();
+  }, [style]);
 
   useEffect(() => {
     const id = 'hall-mockup-fonts';
@@ -69,7 +97,7 @@ export const HallMockupPage = () => {
   }, []);
 
   return (
-    <div className="hall-root" data-style={style}>
+    <div className="hall-root" data-style={style} ref={rootRef}>
       <div className="hall-wall" aria-hidden />
       <svg className="hall-grain" aria-hidden>
         <filter id="hall-marble-noise">
@@ -117,6 +145,16 @@ export const HallMockupPage = () => {
       {style === 'name' && (
         <svg className="hall-crack hall-crack-b" viewBox="0 0 40 80" aria-hidden>
           <path d="M10 20 C18 28, 12 38, 20 48" />
+        </svg>
+      )}
+      {(style === 'monolith' || style === 'relief') && (
+        <svg className="hall-crack hall-crack-a" viewBox="0 0 40 80" aria-hidden>
+          <path d="M26 2 C28 16, 16 24, 22 40 C26 50, 14 58, 20 76" />
+        </svg>
+      )}
+      {style === 'heaven' && (
+        <svg className="hall-crack hall-crack-d" viewBox="0 0 40 80" aria-hidden>
+          <path d="M28 8 C20 18, 26 30, 16 42" />
         </svg>
       )}
 

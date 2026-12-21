@@ -54,6 +54,27 @@
   --hall-muted: #585248;
 }
 
+.hall-root[data-style="monolith"] {
+  --hall-wall: #f1eee7;
+  --hall-plaque: #f1eee7;
+  --hall-ink: #2a261f;
+  --hall-muted: #564e43;
+}
+
+.hall-root[data-style="heaven"] {
+  --hall-wall: #f4f7fb;
+  --hall-plaque: #f6f3ec;
+  --hall-ink: #2b2722;
+  --hall-muted: #5a5348;
+}
+
+.hall-root[data-style="relief"] {
+  --hall-wall: #e9e4da;
+  --hall-plaque: #f4f0e7;
+  --hall-ink: #2a261f;
+  --hall-muted: #564e43;
+}
+
 .hall-wall,
 .hall-grain {
   position: fixed;
@@ -96,6 +117,50 @@
 
 .hall-root[data-style="name"] .hall-grain {
   opacity: 0.7;
+}
+
+/* 5. One continuous stone: texture travels with the page */
+.hall-root[data-style="monolith"] .hall-wall,
+.hall-root[data-style="monolith"] .hall-crack,
+.hall-root[data-style="heaven"] .hall-wall,
+.hall-root[data-style="heaven"] .hall-crack,
+.hall-root[data-style="relief"] .hall-wall,
+.hall-root[data-style="relief"] .hall-crack {
+  position: absolute;
+}
+
+.hall-root[data-style="monolith"] .hall-grain,
+.hall-root[data-style="relief"] .hall-grain {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--hall-page-h, 100%);
+}
+
+.hall-root[data-style="monolith"] .hall-grain {
+  opacity: 0.78;
+}
+
+.hall-root[data-style="relief"] .hall-grain {
+  opacity: 0.58;
+}
+
+.hall-root[data-style="heaven"] .hall-wall {
+  background:
+    radial-gradient(ellipse 42% 16% at 16% 10%, rgb(255 255 255 / 0.98), transparent 70%),
+    radial-gradient(ellipse 36% 14% at 28% 14%, rgb(255 255 255 / 0.9), transparent 68%),
+    radial-gradient(ellipse 48% 18% at 74% 12%, rgb(255 255 255 / 0.95), transparent 70%),
+    radial-gradient(ellipse 34% 13% at 86% 18%, rgb(255 255 255 / 0.82), transparent 68%),
+    radial-gradient(ellipse 55% 18% at 50% 38%, rgb(255 255 255 / 0.72), transparent 72%),
+    radial-gradient(ellipse 46% 16% at 20% 70%, rgb(255 255 255 / 0.8), transparent 70%),
+    radial-gradient(ellipse 40% 15% at 80% 78%, rgb(232 239 247 / 0.95), transparent 70%),
+    linear-gradient(180deg, #f7fbff 0%, #e7eef6 46%, #f5f8fc 100%);
+}
+
+.hall-root[data-style="heaven"] .hall-grain {
+  display: none;
 }
 
 .hall-crack {
@@ -420,6 +485,112 @@
   .hall-hero {
     padding: 2.5rem 2rem 2rem;
   }
+}
+
+/* 5. Monolith: carve content into the same slab */
+.hall-root[data-style="monolith"] .hall-plaque {
+  border: 0;
+  border-radius: 0.35rem;
+  background: rgb(255 255 255 / 0.08);
+  box-shadow:
+    inset 5px 6px 14px rgb(90 78 58 / 0.16),
+    inset -3px -3px 10px rgb(255 255 255 / 0.72);
+}
+
+.hall-root[data-style="monolith"] .hall-name,
+.hall-root[data-style="monolith"] .hall-section-title,
+.hall-root[data-style="monolith"] .hall-card h3 {
+  color: #3d3428;
+  text-shadow:
+    0 1px 0 rgb(255 255 255 / 0.8),
+    0 -1px 0 rgb(70 58 40 / 0.38),
+    1px 1px 0 rgb(70 58 40 / 0.1);
+}
+
+.hall-root[data-style="monolith"] .hall-icon-btn,
+.hall-root[data-style="monolith"] .hall-skill,
+.hall-root[data-style="monolith"] .hall-chip,
+.hall-root[data-style="monolith"] .hall-link {
+  border-radius: 0.45rem;
+  background: rgb(255 255 255 / 0.16);
+  box-shadow:
+    inset 2px 2px 5px rgb(90 78 58 / 0.16),
+    inset -1px -1px 3px rgb(255 255 255 / 0.7);
+}
+
+/* 6. Heaven: mist sky, each block is a separate stone */
+.hall-root[data-style="heaven"] .hall-plaque,
+.hall-root[data-style="heaven"] .hall-icon-btn,
+.hall-root[data-style="heaven"] .hall-skill {
+  background-color: #f4f0e8;
+  background-image:
+    linear-gradient(135deg, rgb(255 255 255 / 0.78), rgb(255 255 255 / 0.08) 36%, rgb(88 74 52 / 0.1)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.42 0 0 0 0 0.36 0 0 0 0.28 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  border: 1px solid rgb(255 255 255 / 0.7);
+  box-shadow:
+    -2px -2px 0 rgb(255 255 255 / 0.7),
+    8px 10px 18px rgb(70 78 92 / 0.16),
+    2px 3px 0 rgb(168 156 136 / 0.35),
+    inset 1px 1px 0 rgb(255 255 255 / 0.85),
+    inset -2px -3px 6px rgb(90 78 58 / 0.08);
+}
+
+.hall-root[data-style="heaven"] .hall-name,
+.hall-root[data-style="heaven"] .hall-section-title {
+  color: #3a3228;
+  text-shadow:
+    0 -1px 0 rgb(255 255 255 / 0.7),
+    0 1px 0 rgb(80 68 48 / 0.28),
+    0 2px 3px rgb(70 60 42 / 0.12);
+}
+
+.hall-root[data-style="heaven"] .hall-chip,
+.hall-root[data-style="heaven"] .hall-link {
+  background: rgb(255 255 255 / 0.62);
+  border-color: rgb(255 255 255 / 0.8);
+}
+
+/* 7. Relief: irregular edges, top-left light, bottom-right shade */
+.hall-root[data-style="relief"] .hall-plaque {
+  border: 1px solid rgb(255 255 255 / 0.45);
+  border-radius: 1.55rem 0.55rem 1.7rem 0.8rem / 1.15rem 1.6rem 0.7rem 1.35rem;
+  background-color: #f3efe6;
+  background-image:
+    linear-gradient(135deg, rgb(255 255 255 / 0.82) 0%, rgb(255 255 255 / 0.12) 34%, rgb(92 78 54 / 0.12) 100%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.42 0 0 0 0 0.39 0 0 0 0 0.33 0 0 0 0.32 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  box-shadow:
+    -3px -3px 0 rgb(255 255 255 / 0.55),
+    8px 10px 0 rgb(132 116 88 / 0.22),
+    12px 16px 24px rgb(62 52 36 / 0.2),
+    inset 2px 2px 0 rgb(255 255 255 / 0.8),
+    inset -3px -4px 8px rgb(80 66 44 / 0.12);
+}
+
+.hall-root[data-style="relief"] .hall-card:nth-child(2) {
+  border-radius: 0.7rem 1.6rem 0.65rem 1.45rem / 1.4rem 0.75rem 1.5rem 0.85rem;
+}
+
+.hall-root[data-style="relief"] .hall-card:nth-child(3) {
+  border-radius: 1.7rem 0.85rem 0.6rem 1.5rem / 0.8rem 1.45rem 1.2rem 0.7rem;
+}
+
+.hall-root[data-style="relief"] .hall-name,
+.hall-root[data-style="relief"] .hall-section-title {
+  color: #342c22;
+  text-shadow:
+    -1px -1px 0 rgb(255 255 255 / 0.75),
+    1px 1px 0 rgb(78 64 42 / 0.35),
+    2px 3px 4px rgb(70 56 36 / 0.16);
+}
+
+.hall-root[data-style="relief"] .hall-icon-btn {
+  border-radius: 42% 58% 48% 52% / 50% 44% 56% 50%;
+  background:
+    linear-gradient(135deg, #fffdf8, #e7e0d2);
+  box-shadow:
+    3px 4px 0 rgb(120 106 82 / 0.2),
+    5px 7px 10px rgb(62 52 36 / 0.16),
+    inset 1px 1px 0 rgb(255 255 255 / 0.9);
 }
 
 @media (prefers-reduced-transparency: reduce) {
