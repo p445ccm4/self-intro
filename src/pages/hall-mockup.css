@@ -185,6 +185,14 @@
 .hall-crack-c { top: 8rem; left: 1.2rem; }
 .hall-crack-d { bottom: 6rem; right: 0.8rem; }
 
+@media (max-width: 640px) {
+  .hall-crack-c {
+    top: auto;
+    bottom: 1.5rem;
+    left: 0.15rem;
+  }
+}
+
 .hall-shell {
   position: relative;
   z-index: 2;
