@@ -1,4 +1,5 @@
 import { useParams, Link, useLocation } from 'react-router-dom';
+import { isStonePath, stoneHomeHash } from '../stone/uiPath';
 import { portfolioData } from '../data/portfolio';
 import { ArrowLeft, Calendar, Briefcase, Code, GraduationCap, Github, Youtube, ExternalLink } from 'lucide-react';
 import { motion } from 'framer-motion';
@@ -14,14 +15,16 @@ const getEmbedUrl = (url: string) => {
 export const DetailPage = () => {
   const { id } = useParams();
   const { pathname, state } = useLocation();
+  const stone = isStonePath(pathname);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [pathname]);
 
-  const isProject = pathname.startsWith('/project/');
-  const isExperience = pathname.startsWith('/experience/');
-  const isEducation = pathname.startsWith('/education/');
+  const routePath = pathname.replace(/^\/stone(?=\/)/, '');
+  const isProject = routePath.startsWith('/project/');
+  const isExperience = routePath.startsWith('/experience/');
+  const isEducation = routePath.startsWith('/education/');
 
   const project = isProject ? portfolioData.projects.find((p) => p.id === id) : null;
   const work = isExperience ? portfolioData.experience.find((e) => e.id === id) : null;
@@ -33,7 +36,7 @@ export const DetailPage = () => {
     return (
       <div className="min-h-screen text-bea-text-strong flex flex-col items-center justify-center">
         <h1 className="text-4xl font-bold mb-4">Item Not Found</h1>
-        <Link to="/" className="link">Back to Home</Link>
+        <Link to={stoneHomeHash(pathname)} className="link">Back to Home</Link>
       </div>
     );
   }
@@ -55,12 +58,18 @@ export const DetailPage = () => {
     <div className="min-h-screen text-bea-text-primary p-8">
       <div className="mb-8 flex items-center justify-between gap-4">
         <Link
-          to={state?.scrollToId ? `/#${state.scrollToId}` : '/'}
+          to={stoneHomeHash(pathname, state?.scrollToId)}
           className="inline-flex items-center gap-2 link"
         >
           <ArrowLeft size={20} /> Back to Home
         </Link>
-        <ThemeToggle />
+        {stone ? (
+          <Link to="/" className="hero-corner-btn" aria-label="Back to glass UI" title="Glass UI">
+            G
+          </Link>
+        ) : (
+          <ThemeToggle />
+        )}
       </div>
 
       <motion.div

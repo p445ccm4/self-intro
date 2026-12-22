@@ -1,24 +1,37 @@
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { ChevronDown, FileText, Github, Linkedin, Mail, MessageCircle, Sparkles } from 'lucide-react';
 import { portfolioData } from '../data/portfolio';
+import { isStonePath } from '../stone/uiPath';
 import { ThemeToggle } from './ThemeToggle';
 
 export const Hero = () => {
   const { personal } = portfolioData;
+  const stone = isStonePath(useLocation().pathname);
 
   return (
     <section className="min-h-screen flex flex-col relative overflow-hidden">
       <header className="relative z-[2] flex items-center justify-end gap-2 px-5 pt-6 md:px-8 md:pt-8">
         <Link
-          to="/mockup"
+          to={stone ? '/stone/mockup' : '/mockup'}
           className="hero-corner-btn"
           aria-label="Open mockup playground"
           title="Mockup"
         >
           <Sparkles size={14} strokeWidth={2.25} aria-hidden />
         </Link>
-        <ThemeToggle />
+        {stone ? (
+          <Link to="/" className="hero-corner-btn" aria-label="Back to glass UI" title="Glass UI">
+            G
+          </Link>
+        ) : (
+          <>
+            <Link to="/stone" className="hero-corner-btn" aria-label="Open stone UI" title="Stone UI">
+              S
+            </Link>
+            <ThemeToggle />
+          </>
+        )}
       </header>
 
       <div className="relative z-[1] flex flex-1 flex-col justify-center items-center text-center px-4 pb-28 pt-10 md:pt-14">

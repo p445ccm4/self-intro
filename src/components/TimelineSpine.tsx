@@ -1,6 +1,7 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { withStoneBase } from '../stone/uiPath';
 import { type TimelineItem } from '../utils/timeline';
 import { SPINE_LAYOUT, getPillColor } from '../utils/timeline-theme';
 import { pillVariants, pillHoverVariants } from '../utils/animations';
@@ -17,6 +18,7 @@ interface TimelineSpineProps {
 
 export const TimelineSpine = memo(({ items, minDate, maxDate, laneCount, hoveredItemId, setHoveredItemId, sortOrder }: TimelineSpineProps) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const totalDuration = maxDate.getTime() - minDate.getTime();
 
   const getPosition = (date: Date) => {
@@ -137,7 +139,7 @@ export const TimelineSpine = memo(({ items, minDate, maxDate, laneCount, hovered
                      initial="rest"
                      animate={isHovered ? "hover" : "rest"}
                      whileHover="hover"
-                     onClick={() => item.link && navigate(item.link)}
+                     onClick={() => item.link && navigate(withStoneBase(pathname, item.link))}
                      onMouseEnter={() => setHoveredItemId(item.id)}
                      onMouseLeave={() => setHoveredItemId(null)}
                    />

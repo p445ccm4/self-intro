@@ -1,7 +1,8 @@
 import { memo } from 'react';
 import { motion } from 'framer-motion';
 import { Calendar, ChevronRight } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { withStoneBase } from '../stone/uiPath';
 import { formatShortPeriod, type TimelineItem } from '../utils/timeline';
 import { getCategoryColor, getIcon, getPillColor, getGradient, getSubtitleColor } from '../utils/timeline-theme';
 import { cn } from '../utils/cn';
@@ -18,6 +19,7 @@ interface TimelineCardProps {
 
 export const TimelineCard = memo(({ item, isLeftTrack, spacerHeight, cardRef, setHoveredItemId, hoveredItemId }: TimelineCardProps) => {
   const navigate = useNavigate();
+  const { pathname } = useLocation();
   const isHovered = hoveredItemId === item.id;
   const shortDate = formatShortPeriod(item.dateString);
 
@@ -60,7 +62,7 @@ export const TimelineCard = memo(({ item, isLeftTrack, spacerHeight, cardRef, se
             "group relative glass-panel p-5 md:p-6 transition-colors cursor-pointer overflow-hidden pointer-events-auto",
             isHovered && "border-bea-border-strong"
           )}
-          onClick={() => item.link && navigate(item.link, { state: { scrollToId: item.id } })}
+          onClick={() => item.link && navigate(withStoneBase(pathname, item.link), { state: { scrollToId: item.id } })}
           onMouseEnter={() => setHoveredItemId(item.id)}
           onMouseLeave={() => setHoveredItemId(null)}
         >
