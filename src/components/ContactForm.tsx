@@ -58,7 +58,11 @@ interface FieldErrors {
   message?: string;
 }
 
-export const ContactForm = () => {
+interface ContactFormProps {
+  embedded?: boolean;
+}
+
+export const ContactForm = ({ embedded = false }: ContactFormProps) => {
   const sectionRef = useRef<HTMLElement | null>(null);
   useSectionImpression('contact', sectionRef);
 
@@ -159,13 +163,13 @@ export const ContactForm = () => {
   const getIntentIcon = (id: ContactIntent) => {
     switch (id) {
       case 'hiring':
-        return <Briefcase size={14} aria-hidden />;
+        return <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />;
       case 'architecture':
-        return <Cpu size={14} aria-hidden />;
+        return <Cpu className="size-3.5 shrink-0" aria-hidden="true" />;
       case 'demo_access':
-        return <KeyRound size={14} aria-hidden />;
+        return <KeyRound className="size-3.5 shrink-0" aria-hidden="true" />;
       case 'general':
-        return <MessageSquare size={14} aria-hidden />;
+        return <MessageSquare className="size-3.5 shrink-0" aria-hidden="true" />;
     }
   };
 
@@ -173,25 +177,31 @@ export const ContactForm = () => {
     <section
       id="contact"
       ref={sectionRef}
-      className="py-20 px-4 max-w-6xl mx-auto"
+      className={embedded ? 'w-full max-w-5xl mx-auto' : 'py-20 px-4 max-w-6xl mx-auto'}
       aria-labelledby="contact-heading"
+      data-ai-block="true"
+      data-block-id="contact-slide"
+      data-block-name="Contact Form"
+      data-file-path="src/components/ContactForm.tsx"
     >
-      <div className="text-center max-w-2xl mx-auto mb-12">
-        <span className="tag tag-neutral mb-3">
-          <Mail size={13} aria-hidden />
-          Direct Connection
-        </span>
-        <h2
-          id="contact-heading"
-          className="text-4xl font-bold mb-4 solar-on-white"
-        >
-          Let&apos;s Build Something Reliable
-        </h2>
-        <p className="text-bea-text-secondary text-base leading-relaxed">
-          Reach out for AI leadership roles, multi-agent &amp; evaluation architecture discussions,
-          or a private walkthrough of Enterprise-level AI Agents &amp; internal developer platforms.
-        </p>
-      </div>
+      {!embedded && (
+        <div className="text-center max-w-2xl mx-auto mb-12">
+          <span className="inline-flex items-center justify-center gap-1.5 text-xs font-bold uppercase tracking-wider text-bea-text-secondary mb-3 leading-none">
+            <Mail className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Direct Connection</span>
+          </span>
+          <h2
+            id="contact-heading"
+            className="text-4xl font-bold mb-4 solar-on-white"
+          >
+            Let&apos;s Build Something Reliable
+          </h2>
+          <p className="text-bea-text-secondary text-base leading-relaxed">
+            Reach out for AI leadership roles, multi-agent &amp; evaluation architecture discussions,
+            or a private walkthrough of Enterprise-level AI Agents &amp; internal developer platforms.
+          </p>
+        </div>
+      )}
 
       <div className="glass-panel p-6 sm:p-8 lg:p-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
@@ -302,14 +312,16 @@ export const ContactForm = () => {
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <span className="tag tag-neutral">
-                    {result.delivery === 'cloud' ? 'Cloud Inbox' : 'Local Preview Storage'}
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-bea-text-secondary leading-none">
+                    <span>
+                      {result.delivery === 'cloud' ? 'Cloud Inbox' : 'Local Preview Storage'}
+                    </span>
                   </span>
                   {result.submission?.requestRepoAccess && (
-                    <span className="tag tag-brand">
-                      <KeyRound size={12} aria-hidden />
-                      Private Demo / Repo Access Requested
+                    <span className="inline-flex items-center gap-1.5 text-xs font-bold text-solar-red leading-none">
+                      <KeyRound className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>Private Demo / Repo Access Requested</span>
                     </span>
                   )}
                 </div>

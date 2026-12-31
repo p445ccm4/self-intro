@@ -1,5 +1,6 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Home } from './pages/Home';
+import { JourneyPage } from './pages/JourneyPage';
 import { DetailPage } from './pages/DetailPage';
 import { MockupPage } from './pages/MockupPage';
 import { AdminPage } from './pages/AdminPage';
@@ -18,6 +19,7 @@ function App() {
           <div className="site-content">
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/journey" element={<JourneyPage />} />
               <Route path="/mockup" element={<MockupPage />} />
               <Route path="/admin" element={<AdminPage />} />
               <Route path="/project/:id" element={<DetailPage />} />

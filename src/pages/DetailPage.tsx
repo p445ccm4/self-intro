@@ -55,7 +55,7 @@ export const DetailPage = () => {
     <div className="min-h-screen text-bea-text-primary p-8">
       <div className="mb-8 flex items-center justify-between gap-4">
         <Link
-          to={state?.scrollToId ? `/#${state.scrollToId}` : '/'}
+          to={state?.scrollToId ? `/journey#${state.scrollToId}` : '/'}
           className="inline-flex items-center gap-2 link"
         >
           <ArrowLeft size={20} /> Back to Home
