@@ -1110,4 +1110,62 @@ describe('Apple Keynote Showcase Integration', () => {
       });
     }
   });
+
+  it('elevates StudioSlide active targets, tips, and mobile step 2 Apply Edit bar above .guide-spotlight-backdrop with guide-focus', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: '2. No-Code App Studio' }));
+
+    const studioFrame = document.querySelector('[data-block-id="app-studio"]') as HTMLElement;
+    expect(studioFrame).not.toBeNull();
+    const studioWithin = within(studioFrame);
+    const spotlight = studioFrame.querySelector('.guide-spotlight-backdrop');
+    expect(spotlight).toHaveClass('is-active');
+
+    // Step 0: Visual Edit button + Click Visual Edit tip
+    const visualEditBtn = studioWithin.getByRole('button', { name: /Visual Edit/i });
+    const visualEditTip = studioWithin.getByText('Click Visual Edit').closest('.guide-pointer-tip');
+    expect(visualEditBtn).toHaveClass('target-ring', 'guide-focus');
+    expect(visualEditTip).toHaveClass('guide-pointer-tip', 'guide-focus');
+
+    // Step 1 (click_kpi): #studioKpiBlock + Click KPI block tip
+    fireEvent.click(visualEditBtn);
+    expect(spotlight).toHaveClass('is-active');
+    const kpiBlock = document.getElementById('studioKpiBlock');
+    const kpiTip = studioWithin.getByText('Click KPI block').closest('.guide-pointer-tip');
+    expect(kpiBlock).toHaveClass('target-ring', 'guide-focus');
+    expect(kpiTip).toHaveClass('guide-pointer-tip', 'guide-focus');
+
+    // Step 1 (crop_table): #studioTableBlock + Drag across table tip
+    fireEvent.click(studioWithin.getByRole('button', { name: /Try Drag-Crop Demo/i }));
+    fireEvent.click(studioWithin.getByRole('button', { name: /Visual Edit/i }));
+    const tableBlock = document.getElementById('studioTableBlock');
+    const tableTip = studioWithin.getByText('Drag across table').closest('.guide-pointer-tip');
+    expect(tableBlock).toHaveClass('target-ring', 'guide-focus');
+    expect(tableTip).toHaveClass('guide-pointer-tip', 'guide-focus');
+
+    // Switch back to click_kpi and advance to Step 2
+    fireEvent.click(studioWithin.getByRole('button', { name: /Switch to Block Click/i }));
+    fireEvent.click(studioWithin.getByRole('button', { name: /Visual Edit/i }));
+    fireEvent.click(document.getElementById('studioKpiBlock')!);
+    expect(spotlight).toHaveClass('is-active');
+
+    // Step 2: Apply Edit bar has relative + guide-focus (for <768px mobile flow),
+    // and both Click Apply tip and Apply Edit button carry guide-focus.
+    const applyBtn = studioWithin.getByRole('button', { name: /Apply Edit/i });
+    const applyBar = applyBtn.closest('.ag-animate-msg-enter') as HTMLElement;
+    const applyTip = studioWithin.getByText('Click Apply').closest('.guide-pointer-tip');
+
+    expect(applyBar).not.toBeNull();
+    expect(applyBar).toHaveClass('relative', 'guide-focus', 'md:absolute', 'z-20');
+    expect(applyBar).not.toHaveClass('absolute');
+    expect(applyTip).toHaveClass('guide-pointer-tip', 'guide-focus');
+    expect(applyBtn).toHaveClass('target-ring', 'guide-focus');
+  });
 });

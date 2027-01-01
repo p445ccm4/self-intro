@@ -706,20 +706,20 @@ export const StudioSlide = () => {
             </div>
 
             {step === 2 && (
-              <div className="ag-animate-msg-enter shrink-0 mx-2.5 mb-2 md:mx-0 md:mb-0 md:absolute md:left-3 md:right-3 md:bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg md:shadow-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="ag-animate-msg-enter relative guide-focus shrink-0 mx-2.5 mb-2 md:mx-0 md:mb-0 md:absolute md:left-3 md:right-3 md:bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg md:shadow-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
                   <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>
                 </div>
                 <div className="flex items-center justify-end gap-2 shrink-0 self-end sm:self-auto">
-                  <div className="guide-pointer-tip inline-flex">
+                  <div className="guide-pointer-tip guide-focus inline-flex">
                     <span>Click Apply</span>
                     <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                   </div>
                   <button
                     type="button"
                     onClick={handleApplyEdit}
-                    className="btn btn-sm btn-primary target-ring"
+                    className="btn btn-sm btn-primary target-ring guide-focus"
                   >
                     <span>Apply Edit</span>
                     <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
