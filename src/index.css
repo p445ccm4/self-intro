@@ -96,6 +96,7 @@
   --kn-border: rgba(0, 0, 0, 0.1);
   --kn-border-strong: rgba(0, 0, 0, 0.2);
   --kn-accent: #0071e3;
+  --kn-accent-solid: #0071e3;
   --kn-accent-soft: rgba(0, 113, 227, 0.1);
   --kn-shadow: 0 24px 64px rgba(0, 0, 0, 0.14);
 }
@@ -143,6 +144,7 @@
   --kn-border: rgba(255, 255, 255, 0.12);
   --kn-border-strong: rgba(255, 255, 255, 0.22);
   --kn-accent: #2997ff;
+  --kn-accent-solid: #0071e3;
   --kn-accent-soft: rgba(41, 151, 255, 0.14);
   --kn-shadow: 0 32px 80px rgba(0, 0, 0, 0.65);
 }
@@ -1736,7 +1738,7 @@
 
   .preview-browser-chrome {
     display: flex;
-    height: 1.875rem;
+    height: 2.25rem;
     flex-shrink: 0;
     align-items: center;
     justify-content: space-between;

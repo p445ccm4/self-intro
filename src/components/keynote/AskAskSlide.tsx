@@ -356,18 +356,22 @@ export const AskAskSlide = () => {
               1. Tester Question
             </label>
             <div className="flex gap-1.5">
-              <input
-                id="askPromptInput"
-                type="text"
-                value={question}
-                onFocus={handleQuestionFocus}
-                onChange={(e) => handleQuestionChange(e.target.value)}
-                disabled={phase > 0}
-                placeholder="Click here to type test question..."
-                className={`flex-1 min-w-0 rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs outline-none ${
+              <div
+                className={`relative flex-1 min-w-0 rounded-lg ${
                   phase === 0 && !question.trim() ? 'target-ring' : ''
                 }`}
-              />
+              >
+                <input
+                  id="askPromptInput"
+                  type="text"
+                  value={question}
+                  onFocus={handleQuestionFocus}
+                  onChange={(e) => handleQuestionChange(e.target.value)}
+                  disabled={phase > 0}
+                  placeholder="Click here to type test question..."
+                  className="w-full h-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs outline-none"
+                />
+              </div>
               <button
                 type="button"
                 disabled={!question.trim() || phase > 0}
@@ -459,18 +463,22 @@ export const AskAskSlide = () => {
                   </span>
                 )}
               </div>
-              <textarea
-                id="askExpectedInput"
-                rows={2}
-                value={expected}
-                onFocus={handleExpectedFocus}
-                onChange={(e) => handleExpectedChange(e.target.value)}
-                disabled={phase < 1 || phase >= 3 || isReviewing}
-                placeholder="Click here after sending to type expected criteria..."
-                className={`w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs resize-none leading-snug outline-none ${
+              <div
+                className={`relative w-full rounded-lg ${
                   phase === 1 && !expected.trim() ? 'target-ring' : ''
                 }`}
-              />
+              >
+                <textarea
+                  id="askExpectedInput"
+                  rows={2}
+                  value={expected}
+                  onFocus={handleExpectedFocus}
+                  onChange={(e) => handleExpectedChange(e.target.value)}
+                  disabled={phase < 1 || phase >= 3 || isReviewing}
+                  placeholder="Click here after sending to type expected criteria..."
+                  className="block w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs resize-none leading-snug outline-none"
+                />
+              </div>
             </div>
           </aside>
 

@@ -125,12 +125,14 @@ export const StudioSlide = () => {
   const tableRef = useRef<HTMLDivElement | null>(null);
   const chatLogRef = useRef<HTMLDivElement | null>(null);
   const timersRef = useRef<number[]>([]);
+  const dragCleanupRef = useRef<(() => void) | null>(null);
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
       window.clearTimeout(id);
     }
     timersRef.current = [];
+    dragCleanupRef.current?.();
   }, []);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
@@ -200,6 +202,8 @@ export const StudioSlide = () => {
     const tableEl = tableRef.current;
     if (!previewEl || !tableEl || !tableEl.contains(e.target as Node)) return;
 
+    dragCleanupRef.current?.();
+
     const rect = previewEl.getBoundingClientRect();
     const sx = e.clientX - rect.left;
     const sy = e.clientY - rect.top + previewEl.scrollTop;
@@ -221,15 +225,30 @@ export const StudioSlide = () => {
       }
     };
 
-    const onUp = () => {
+    const cleanup = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onCancel);
+      if (dragCleanupRef.current === cleanup) {
+        dragCleanupRef.current = null;
+      }
+    };
+
+    const onUp = () => {
+      cleanup();
       if (!dragged) return;
       selectTargetForMission();
     };
 
+    const onCancel = () => {
+      cleanup();
+      setCropRect(null);
+    };
+
+    dragCleanupRef.current = cleanup;
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
   };
 
   const handleApplyEdit = () => {

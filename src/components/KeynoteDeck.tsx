@@ -166,6 +166,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 0 ? 'is-active' : ''}`}
             aria-label="Introduction"
+            aria-hidden={currentSlide !== 0 || undefined}
+            inert={currentSlide !== 0 ? true : undefined}
             data-ai-block="true"
             data-block-id="hero-opener"
             data-block-name="Keynote Intro"
@@ -185,7 +187,7 @@ export const KeynoteDeck = () => {
               <button
                 type="button"
                 onClick={() => goToSlide(1)}
-                className="fade-3 btn bg-[var(--kn-accent)] text-white hover:opacity-90"
+                className="fade-3 btn bg-[var(--kn-accent-solid)] text-white hover:opacity-90"
               >
                 <span>Start Interactive Tour</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -197,6 +199,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 1 ? 'is-active' : ''}`}
             aria-label="Enterprise Coding Agent Simulator"
+            aria-hidden={currentSlide !== 1 || undefined}
+            inert={currentSlide !== 1 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-coding-agent"
             data-block-name="Enterprise Coding Agent"
@@ -220,6 +224,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 2 ? 'is-active' : ''}`}
             aria-label="No-Code AI App Studio Simulator"
+            aria-hidden={currentSlide !== 2 || undefined}
+            inert={currentSlide !== 2 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-app-studio"
             data-block-name="No-Code AI App Studio"
@@ -243,6 +249,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 3 ? 'is-active' : ''}`}
             aria-label="Agent Eval Harness Simulator"
+            aria-hidden={currentSlide !== 3 || undefined}
+            inert={currentSlide !== 3 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-agent-eval"
             data-block-name="Agent Eval Harness"
@@ -266,6 +274,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 4 ? 'is-active' : ''}`}
             aria-label="Computer-Use Agent Simulator"
+            aria-hidden={currentSlide !== 4 || undefined}
+            inert={currentSlide !== 4 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-computer-use"
             data-block-name="Computer-Use Agent"
@@ -289,6 +299,8 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide keynote-slide-top ${currentSlide === 5 ? 'is-active' : ''}`}
             aria-label="Contact and Links"
+            aria-hidden={currentSlide !== 5 || undefined}
+            inert={currentSlide !== 5 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-contact"
             data-block-name="Contact and Links"
