@@ -309,11 +309,18 @@ export const AskAskSlide = () => {
   };
 
   const showAiZone = isReviewing || phase >= 3;
+  const isGuiding =
+    phase === 0 ||
+    (phase === 1 && !expected.trim()) ||
+    (phase === 2 && !isReviewing) ||
+    phase === 3 ||
+    phase === 4;
 
   return (
     <BrowserWindow
       url="https://askask.internal.app/projects/enterprise-ai-chatbot"
       usageNote="Governing Enterprise AI Chatbots"
+      isGuiding={isGuiding}
       headerActions={
         phase > 0 ? (
           <button
@@ -339,7 +346,7 @@ export const AskAskSlide = () => {
               Tester Playground · Draft-05
             </span>
             {phase === 0 && (
-              <div className="guide-pointer-tip">
+              <div className="guide-pointer-tip guide-focus">
                 <span>
                   {question.trim() ? 'Click Send' : 'Click or type question'}
                 </span>
@@ -358,7 +365,7 @@ export const AskAskSlide = () => {
             <div className="flex gap-1.5">
               <div
                 className={`relative flex-1 min-w-0 rounded-lg ${
-                  phase === 0 && !question.trim() ? 'target-ring' : ''
+                  phase === 0 && !question.trim() ? 'target-ring guide-focus' : ''
                 }`}
               >
                 <input
@@ -377,7 +384,7 @@ export const AskAskSlide = () => {
                 disabled={!question.trim() || phase > 0}
                 onClick={handleSendQuestion}
                 className={`btn btn-sm btn-primary shrink-0 ${
-                  question.trim() && phase === 0 ? 'target-ring' : ''
+                  question.trim() && phase === 0 ? 'target-ring guide-focus' : ''
                 }`}
               >
                 <Send className="size-3.5 shrink-0" aria-hidden="true" />
@@ -458,14 +465,14 @@ export const AskAskSlide = () => {
                   <span>Expected Answer / Rubric</span>
                 </label>
                 {phase === 1 && !expected.trim() && (
-                  <span className="text-[11px] font-semibold text-[var(--ag-primary-red)]">
-                    Click to type rubric
-                  </span>
+                  <div className="guide-pointer-tip guide-focus">
+                    <span>Click to type rubric</span>
+                  </div>
                 )}
               </div>
               <div
                 className={`relative w-full rounded-lg ${
-                  phase === 1 && !expected.trim() ? 'target-ring' : ''
+                  phase === 1 && !expected.trim() ? 'target-ring guide-focus' : ''
                 }`}
               >
                 <textarea
@@ -484,13 +491,13 @@ export const AskAskSlide = () => {
 
           <div className="flex items-center justify-end gap-2 mt-auto pt-1">
             {phase === 2 && !isReviewing && (
-              <div className="guide-pointer-tip">
+              <div className="guide-pointer-tip guide-focus">
                 <span>Run AI Judge</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
               </div>
             )}
             {phase === 3 && (
-              <div className="guide-pointer-tip">
+              <div className="guide-pointer-tip guide-focus">
                 <span>Save to Suite</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
               </div>
@@ -502,7 +509,7 @@ export const AskAskSlide = () => {
                 disabled={phase !== 2 || isReviewing}
                 onClick={handleAiReview}
                 className={`btn btn-sm btn-primary ${
-                  phase === 2 && !isReviewing ? 'target-ring' : ''
+                  phase === 2 && !isReviewing ? 'target-ring guide-focus' : ''
                 }`}
               >
                 {isReviewing ? (
@@ -522,7 +529,7 @@ export const AskAskSlide = () => {
                 type="button"
                 disabled={phase !== 3}
                 onClick={handleSaveCase}
-                className={`btn btn-sm btn-primary ${phase === 3 ? 'target-ring' : ''}`}
+                className={`btn btn-sm btn-primary ${phase === 3 ? 'target-ring guide-focus' : ''}`}
               >
                 {phase >= 4 ? (
                   <>
@@ -549,7 +556,7 @@ export const AskAskSlide = () => {
 
             <div className="flex items-center gap-2 shrink-0">
               {phase === 4 && (
-                <div className="guide-pointer-tip hidden sm:inline-flex">
+                <div className="guide-pointer-tip guide-focus hidden sm:inline-flex">
                   <span>Run 5x eval</span>
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </div>
@@ -558,7 +565,7 @@ export const AskAskSlide = () => {
                 type="button"
                 disabled={phase !== 4}
                 onClick={handleRunAll}
-                className={`btn btn-sm btn-primary ${phase === 4 ? 'target-ring' : ''}`}
+                className={`btn btn-sm btn-primary ${phase === 4 ? 'target-ring guide-focus' : ''}`}
               >
                 {phase === 5 ? (
                   <>

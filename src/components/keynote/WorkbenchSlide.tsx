@@ -567,7 +567,7 @@ interface ApprovalCardViewProps {
 const ApprovalCardView = ({ approved, sweep, onApprove }: ApprovalCardViewProps) => (
   <div
     className={`ag-approval-card ag-animate-msg-enter space-y-2 ${
-      approved ? 'is-approved' : ''
+      approved ? 'is-approved' : 'guide-focus'
     } ${sweep ? 'ag-animate-step-done' : ''}`}
   >
     <div className="flex items-center justify-between gap-2">
@@ -802,6 +802,7 @@ export const WorkbenchSlide = () => {
     <BrowserWindow
       url="https://workbench.internal.app/workspaces/claims-api"
       usageNote="Used daily by 3 engineers"
+      isGuiding={showComposerGuide || showSendGuide || phase === 'awaiting_approval'}
       headerActions={
         phase === 'done' ? (
           <button
@@ -899,13 +900,13 @@ export const WorkbenchSlide = () => {
 
         <div className="wb-composer relative shrink-0 space-y-1.5">
           {showComposerGuide && (
-            <div className="guide-pointer-tip absolute -top-7 left-3 z-20">
+            <div className="guide-pointer-tip absolute -top-7 left-3 z-30">
               <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Click to type prompt</span>
             </div>
           )}
           {showSendGuide && (
-            <div className="guide-pointer-tip absolute -top-7 right-3 z-20">
+            <div className="guide-pointer-tip absolute -top-7 right-3 z-30">
               <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Click Send to run agent</span>
             </div>
@@ -932,7 +933,7 @@ export const WorkbenchSlide = () => {
           </div>
 
           <div className="flex items-center gap-2">
-            <div className="relative flex-1 min-w-0">
+            <div className={`relative flex-1 min-w-0 ${showComposerGuide ? 'guide-focus' : ''}`}>
               <div
                 role="button"
                 tabIndex={0}
@@ -960,7 +961,7 @@ export const WorkbenchSlide = () => {
               </div>
             </div>
 
-            <div className="relative shrink-0">
+            <div className={`relative shrink-0 ${showSendGuide ? 'guide-focus' : ''}`}>
               <button
                 type="button"
                 disabled={!typedReady || isBusy}

@@ -133,14 +133,14 @@ export const ComputerUseSlide = () => {
 
   const [chatSteps, setChatSteps] = useState<CuaStepState[]>([]);
   const [recState, setRecState] = useState<'STANDBY' | 'REC · LIVE' | 'SAVED'>('STANDBY');
-  const [activeField, setActiveField] = useState<0 | 1 | 2 | 3>(0);
+  const [activeField, setActiveField] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [f1Display, setF1Display] = useState('');
   const [f2Display, setF2Display] = useState('');
   const [f3Display, setF3Display] = useState('');
   const [showBanner, setShowBanner] = useState(false);
 
   const [cursorActive, setCursorActive] = useState(false);
-  const [cursorPos, setCursorPos] = useState<{ x: string; y: string }>({ x: '180px', y: '120px' });
+  const [cursorPos, setCursorPos] = useState<{ x: string; y: string }>({ x: '28px', y: '28px' });
   const [ripplePos, setRipplePos] = useState<{ x: string; y: string; key: number } | null>(null);
 
   const canvasRef = useRef<HTMLDivElement | null>(null);
@@ -201,7 +201,7 @@ export const ComputerUseSlide = () => {
       setF3Display(nextSc.f3Init);
       setShowBanner(false);
       setCursorActive(false);
-      setCursorPos({ x: '180px', y: '120px' });
+      setCursorPos({ x: '28px', y: '28px' });
       setRipplePos(null);
     },
     [cancelFieldTypewriter, cancelPromptTypewriter, clearTimers],
@@ -234,7 +234,7 @@ export const ComputerUseSlide = () => {
       schedule(() => {
         setRipplePos({ x: nextPos.x, y: nextPos.y, key: Date.now() + Math.random() });
         onArrive();
-      }, 460);
+      }, 520);
     },
     [schedule],
   );
@@ -328,22 +328,26 @@ export const ComputerUseSlide = () => {
                       schedule(() => {
                         setActiveField(0);
                         moveCursorTo(btnRef.current, { x: '340px', y: '225px' }, () => {
-                          setShowBanner(true);
-                          startStep('media', 'Transcode .webm -> GIF + contact-sheet.png', '412 KB');
-
+                          setActiveField(4);
                           schedule(() => {
-                            finishStep('media', '412 KB');
-                            setRecState('SAVED');
-                            startStep('teams', 'Teams Release Alert', sc.teamsStatus);
+                            setActiveField(0);
+                            setShowBanner(true);
+                            startStep('media', 'Transcode .webm -> GIF + contact-sheet.png', '412 KB');
 
                             schedule(() => {
-                              finishStep('teams', sc.teamsStatus);
-                              setPhase('done');
-                              trackEvent('interaction', 'cua_mission_complete', {
-                                target: scenarioId,
-                              });
-                            }, jitter(250, 380));
-                          }, jitter(310, 460));
+                              finishStep('media', '412 KB');
+                              setRecState('SAVED');
+                              startStep('teams', 'Teams Release Alert', sc.teamsStatus);
+
+                              schedule(() => {
+                                finishStep('teams', sc.teamsStatus);
+                                setPhase('done');
+                                trackEvent('interaction', 'cua_mission_complete', {
+                                  target: scenarioId,
+                                });
+                              }, jitter(250, 380));
+                            }, jitter(310, 460));
+                          }, 180);
                         });
                       }, jitter(180, 260));
                     });
@@ -367,6 +371,7 @@ export const ComputerUseSlide = () => {
     <BrowserWindow
       url="https://workbench.internal.app/tools/computer-use-agent"
       usageNote="Headless Chromium + Gemini Vision"
+      isGuiding={showComposerGuide || showSendGuide}
       headerActions={
         <>
           <button
@@ -538,19 +543,19 @@ export const ComputerUseSlide = () => {
 
           <div className="wb-composer relative shrink-0 flex items-center gap-2">
             {showComposerGuide && (
-              <div className="guide-pointer-tip absolute -top-7 left-3 z-20">
+              <div className="guide-pointer-tip absolute -top-7 left-3 z-30">
                 <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Click to type prompt</span>
               </div>
             )}
             {showSendGuide && (
-              <div className="guide-pointer-tip absolute -top-7 right-3 z-20">
+              <div className="guide-pointer-tip absolute -top-7 right-3 z-30">
                 <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
                 <span>Click Send</span>
               </div>
             )}
 
-            <div className="relative flex-1 min-w-0">
+            <div className={`relative flex-1 min-w-0 ${showComposerGuide ? 'guide-focus' : ''}`}>
               <div
                 role="button"
                 tabIndex={0}
@@ -582,7 +587,9 @@ export const ComputerUseSlide = () => {
               type="button"
               disabled={!promptReady || phase !== 'idle'}
               onClick={handleSend}
-              className={`btn btn-sm btn-primary shrink-0 ${showSendGuide ? 'target-ring' : ''}`}
+              className={`btn btn-sm btn-primary shrink-0 ${
+                showSendGuide ? 'target-ring guide-focus' : ''
+              }`}
             >
               <Send className="size-3.5 shrink-0" aria-hidden="true" />
               <span>Send</span>
@@ -635,9 +642,9 @@ export const ComputerUseSlide = () => {
 
             <div
               ref={f1Ref}
-              className={`px-2.5 py-2 rounded-lg border text-xs transition-colors text-[var(--ag-text-strong)] ${
+              className={`px-2.5 py-2 rounded-lg border text-xs transition-all duration-200 text-[var(--ag-text-strong)] ${
                 activeField === 1
-                  ? 'border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10'
+                  ? 'border-[#2563EB] bg-[#2563EB]/12 shadow-[0_0_0_2px_rgba(37,99,235,0.28)]'
                   : 'border-[var(--ag-border)] bg-[var(--ag-card)]'
               }`}
             >
@@ -646,9 +653,9 @@ export const ComputerUseSlide = () => {
 
             <div
               ref={f2Ref}
-              className={`px-2.5 py-2 rounded-lg border text-xs transition-colors text-[var(--ag-text-strong)] ${
+              className={`px-2.5 py-2 rounded-lg border text-xs transition-all duration-200 text-[var(--ag-text-strong)] ${
                 activeField === 2
-                  ? 'border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10'
+                  ? 'border-[#2563EB] bg-[#2563EB]/12 shadow-[0_0_0_2px_rgba(37,99,235,0.28)]'
                   : 'border-[var(--ag-border)] bg-[var(--ag-card)]'
               }`}
             >
@@ -658,9 +665,9 @@ export const ComputerUseSlide = () => {
             <div className="flex items-center justify-between gap-2">
               <span
                 ref={f3Ref}
-                className={`flex-1 px-2.5 py-2 rounded-lg border text-xs transition-colors truncate text-[var(--ag-text-strong)] ${
+                className={`flex-1 px-2.5 py-2 rounded-lg border text-xs transition-all duration-200 truncate text-[var(--ag-text-strong)] ${
                   activeField === 3
-                    ? 'border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10'
+                    ? 'border-[#2563EB] bg-[#2563EB]/12 shadow-[0_0_0_2px_rgba(37,99,235,0.28)]'
                     : 'border-[var(--ag-border)] bg-[var(--ag-card)]'
                 }`}
               >
@@ -670,7 +677,11 @@ export const ComputerUseSlide = () => {
                 ref={btnRef}
                 type="button"
                 tabIndex={-1}
-                className="btn btn-sm btn-primary pointer-events-none shrink-0"
+                className={`btn btn-sm btn-primary pointer-events-none shrink-0 transition-all duration-200 ${
+                  activeField === 4
+                    ? '!bg-[#2563EB] !border-[#2563EB] shadow-[0_0_0_3px_rgba(37,99,235,0.34),0_0_18px_rgba(37,99,235,0.45)]'
+                    : ''
+                }`}
               >
                 <span>{sc.btnText}</span>
               </button>
@@ -696,20 +707,21 @@ export const ComputerUseSlide = () => {
               </div>
             )}
 
-            <svg
+            <div
               className={`sim-cursor ${cursorActive ? 'active' : ''}`}
               style={{ left: cursorPos.x, top: cursorPos.y }}
-              viewBox="0 0 24 24"
-              fill="none"
               aria-hidden="true"
             >
-              <path
-                d="M0 0L16 10.5L9.5 13L6.5 20.5L0 0Z"
-                fill="#2563EB"
-                stroke="#FFFFFF"
-                strokeWidth="1.6"
-              />
-            </svg>
+              <span className="sim-cursor-halo" />
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+                <path
+                  d="M0 0L16 10.5L9.5 13L6.5 20.5L0 0Z"
+                  fill="#2563EB"
+                  stroke="#FFFFFF"
+                  strokeWidth="1.6"
+                />
+              </svg>
+            </div>
 
             {ripplePos && (
               <div

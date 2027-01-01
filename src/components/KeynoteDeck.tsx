@@ -25,9 +25,9 @@ interface SlideMeta {
 
 const SLIDES: SlideMeta[] = [
   { index: 0, navLabel: 'Intro', key: 'intro' },
-  { index: 1, navLabel: '1. Coding Agent', key: 'workbench' },
+  { index: 1, navLabel: '1. Enterprise Coding Agent', key: 'workbench' },
   { index: 2, navLabel: '2. App Studio', key: 'studio' },
-  { index: 3, navLabel: '3. Agent Eval', key: 'askask' },
+  { index: 3, navLabel: '3. Use Agent to Improve Agent', key: 'askask' },
   { index: 4, navLabel: '4. Computer-Use', key: 'cua' },
   { index: 5, navLabel: 'Contact', key: 'contact' },
 ];
@@ -211,10 +211,10 @@ export const KeynoteDeck = () => {
                 <span>Enterprise Coding Agent</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Modular, embeddable agent foundation — imported out-of-the-box by company apps as a shared git submodule.
+                Modular, embeddable agent foundation.
               </h2>
               <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Pairs 12+ sandboxed tools with Ask-First human diff &amp; command approval gates.
+                Imported out-of-the-box by company apps as a shared git submodule.
               </p>
             </div>
             <WorkbenchSlide />
@@ -236,10 +236,10 @@ export const KeynoteDeck = () => {
                 <span>No-Code AI App Studio</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Type your business needs, get an app deployed — click any block or drag-crop any region to edit in natural language.
+                Type your business needs, get an app deployed.
               </h2>
               <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Non-technical teams iterate live on cloud-hosted apps with zero engineering ticket queues.
+                Click any block or drag-crop any region to edit in natural language.
               </p>
             </div>
             <StudioSlide />
@@ -261,10 +261,10 @@ export const KeynoteDeck = () => {
                 <span>Agent Eval Harness · Use Agent to Improve Agent</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Let&apos;s not guess — evaluate your Agent Harness with Pass@5 &amp; Pass^5 consistency scores.
+                Let&apos;s not guess.
               </h2>
               <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Turns QA playground chats into automated 5x parallel AI-as-a-Judge regressions.
+                Evaluate your Agent Harness with Pass@5 &amp; Pass^5 consistency scores.
               </p>
             </div>
             <AskAskSlide />
@@ -286,10 +286,10 @@ export const KeynoteDeck = () => {
                 <span>Computer-Use Agent</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                The Employee of the Employee — autonomously operates any legacy web UI by vision to catch bugs and record release demos.
+                The Employee of the Employee.
               </h2>
               <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Zero brittle CSS selectors: executes smooth mouse/keyboard actions and delivers 6-frame contact sheets.
+                Autonomously operates any legacy web UI by vision to catch bugs and record release demos.
               </p>
             </div>
             <ComputerUseSlide />

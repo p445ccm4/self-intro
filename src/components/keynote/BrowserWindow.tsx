@@ -4,6 +4,7 @@ interface BrowserWindowProps {
   url: string;
   usageNote?: string;
   headerActions?: ReactNode;
+  isGuiding?: boolean;
   blockId: string;
   blockName: string;
   filePath: string;
@@ -14,6 +15,7 @@ export const BrowserWindow = ({
   url,
   usageNote,
   headerActions,
+  isGuiding = false,
   blockId,
   blockName,
   filePath,
@@ -44,7 +46,13 @@ export const BrowserWindow = ({
         </div>
       </div>
 
-      <div className="browser-body">{children}</div>
+      <div className="browser-body">
+        <div
+          className={`guide-spotlight-backdrop ${isGuiding ? 'is-active' : ''}`}
+          aria-hidden="true"
+        />
+        {children}
+      </div>
     </div>
   );
 };

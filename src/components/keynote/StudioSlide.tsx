@@ -307,6 +307,7 @@ export const StudioSlide = () => {
     <BrowserWindow
       url="https://studio.internal.app/apps/policy-tracker"
       usageNote="2 non-tech colleagues shipping apps"
+      isGuiding={step === 0 || step === 1 || step === 2}
       headerActions={
         <>
           <button
@@ -494,14 +495,14 @@ export const StudioSlide = () => {
                   onClick={handleToggleVisualEdit}
                   className={`chrome-btn ${
                     isVisualEditActive ? 'is-active' : ''
-                  } ${step === 0 ? 'target-ring' : ''}`}
+                  } ${step === 0 ? 'target-ring guide-focus' : ''}`}
                 >
                   <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>{isVisualEditActive ? 'Done Editing' : 'Visual Edit'}</span>
                 </button>
 
                 {step === 0 && (
-                  <div className="guide-pointer-tip">
+                  <div className="guide-pointer-tip guide-focus">
                     <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
                     <span>Click Visual Edit</span>
                   </div>
@@ -535,7 +536,7 @@ export const StudioSlide = () => {
             >
               {cropRect && (
                 <div
-                  className="absolute border-2 border-dashed border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10 rounded-md pointer-events-none z-10"
+                  className="absolute border-2 border-dashed border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10 rounded-md pointer-events-none z-30"
                   style={{
                     left: cropRect.left,
                     top: cropRect.top,
@@ -586,7 +587,7 @@ export const StudioSlide = () => {
                     handleBlockClick('click_kpi');
                   }
                 }}
-                className={`ai-block-sim ${isTarget('click_kpi') ? 'target-ring cursor-pointer' : ''} ${
+                className={`ai-block-sim ${isTarget('click_kpi') ? 'target-ring guide-focus cursor-pointer' : ''} ${
                   isDimmed('click_kpi') ? 'is-dimmed' : ''
                 } ${step === 2 && mission === 'click_kpi' ? 'is-selected' : ''} ${
                   morphBlock === 'click_kpi' ? 'morph-success' : ''
@@ -607,7 +608,7 @@ export const StudioSlide = () => {
                         <span className="text-[11px] font-mono font-semibold text-[var(--ag-primary-red)]">
                           kpi-metrics
                         </span>
-                        <div className="guide-pointer-tip">
+                        <div className="guide-pointer-tip guide-focus">
                           <MousePointerClick className="size-3.5 shrink-0" aria-hidden="true" />
                           <span>{MISSIONS.click_kpi.guideHint}</span>
                         </div>
@@ -652,7 +653,7 @@ export const StudioSlide = () => {
                 data-block-id="submissions-table"
                 data-block-name="Submissions Table"
                 data-file-path="app/web/src/app/dashboard/page.tsx"
-                className={`ai-block-sim ${isTarget('crop_table') ? 'target-ring' : ''} ${
+                className={`ai-block-sim ${isTarget('crop_table') ? 'target-ring guide-focus' : ''} ${
                   isDimmed('crop_table') ? 'is-dimmed' : ''
                 } ${step === 2 && mission === 'crop_table' ? 'is-selected' : ''} ${
                   morphBlock === 'crop_table' ? 'morph-success' : ''
@@ -676,7 +677,7 @@ export const StudioSlide = () => {
                       </span>
                       {isTarget('crop_table') && (
                         <>
-                          <div className="guide-pointer-tip">
+                          <div className="guide-pointer-tip guide-focus">
                             <Crop className="size-3.5 shrink-0" aria-hidden="true" />
                             <span>{MISSIONS.crop_table.guideHint}</span>
                           </div>
@@ -735,7 +736,7 @@ export const StudioSlide = () => {
             </div>
 
             {step === 2 && (
-              <div className="absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+              <div className="ag-animate-msg-enter absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
                   <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>

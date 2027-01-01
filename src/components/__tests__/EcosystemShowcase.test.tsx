@@ -36,25 +36,47 @@ describe('Apple Keynote Showcase Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
     expect(
+      screen.getByRole('button', { name: '1. Enterprise Coding Agent' }),
+    ).toBeInTheDocument();
+    expect(
       screen.getByText('https://workbench.internal.app/workspaces/claims-api'),
     ).toBeInTheDocument();
+    expect(screen.getByText('Modular, embeddable agent foundation.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Imported out-of-the-box by company apps as a shared git submodule\./i),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/Pairs 12\+ sandboxed tools/i)).not.toBeInTheDocument();
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
     expect(
       screen.getByText('https://studio.internal.app/apps/policy-tracker'),
     ).toBeInTheDocument();
+    expect(
+      screen.getByText('Type your business needs, get an app deployed.'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Click any block or drag-crop any region to edit in natural language\./i),
+    ).toBeInTheDocument();
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: '3. Agent Eval' }));
+    fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
     expect(
       screen.getByText('https://askask.internal.app/projects/enterprise-ai-chatbot'),
+    ).toBeInTheDocument();
+    expect(screen.getByText("Let's not guess.")).toBeInTheDocument();
+    expect(
+      screen.getByText(/Evaluate your Agent Harness with Pass@5 & Pass\^5 consistency scores\./i),
     ).toBeInTheDocument();
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
     expect(
       screen.getByText('https://workbench.internal.app/tools/computer-use-agent'),
+    ).toBeInTheDocument();
+    expect(screen.getByText('The Employee of the Employee.')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Autonomously operates any legacy web UI by vision/i),
     ).toBeInTheDocument();
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
   });
@@ -73,6 +95,10 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
+    const wbSpotlight = document
+      .querySelector('[data-block-id="app-workbench"] .guide-spotlight-backdrop');
+    expect(wbSpotlight).toHaveClass('is-active');
+
     const sendBtn = screen.getAllByRole('button', { name: /^Send$/i })[0];
     expect(sendBtn).toBeDisabled();
 
@@ -85,6 +111,7 @@ describe('Apple Keynote Showcase Integration', () => {
 
     expect(sendBtn).not.toBeDisabled();
     fireEvent.click(sendBtn);
+    expect(wbSpotlight).not.toHaveClass('is-active');
 
     const thinkingBtn = screen.getByRole('button', { name: /Antigravity Thinking/i });
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
@@ -98,10 +125,12 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(thinkingBtn);
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
+    expect(wbSpotlight).toHaveClass('is-active');
 
     const approveBtn = screen.getByRole('button', { name: /Approve & Continue/i });
     expect(approveBtn).toHaveTextContent('Approve');
     fireEvent.click(approveBtn);
+    expect(wbSpotlight).not.toHaveClass('is-active');
 
     // 4 post-approval steps * max (980 + 70) + 90 = 4,290ms worst-case jitter
     act(() => {
@@ -127,6 +156,10 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
+    const studioSpotlight = document
+      .querySelector('[data-block-id="app-studio"] .guide-spotlight-backdrop');
+    expect(studioSpotlight).toHaveClass('is-active');
+
     fireEvent.click(screen.getByRole('button', { name: /Visual Edit/i }));
     expect(screen.getByText('EDITING')).toBeInTheDocument();
 
@@ -136,6 +169,7 @@ describe('Apple Keynote Showcase Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Apply Edit/i }));
     expect(kpiBlock).toHaveAttribute('aria-busy', 'true');
+    expect(studioSpotlight).not.toHaveClass('is-active');
 
     // 6 patch steps * max (680 + 55) + 70 = 4,480ms worst-case jitter
     act(() => {
@@ -158,7 +192,7 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '3. Agent Eval' }));
+    fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     const qInput = screen.getByLabelText(/1\. Tester Question/i);
@@ -214,6 +248,10 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
+    const cuaSpotlight = document
+      .querySelector('[data-block-id="app-cua"] .guide-spotlight-backdrop');
+    expect(cuaSpotlight).toHaveClass('is-active');
+
     fireEvent.click(screen.getByRole('button', { name: /CUA request composer/i }));
     act(() => {
       vi.advanceTimersByTime(2000);
@@ -224,6 +262,7 @@ describe('Apple Keynote Showcase Integration', () => {
       .find((btn) => !btn.hasAttribute('disabled'));
     expect(cuaSendBtn).toBeDefined();
     fireEvent.click(cuaSendBtn!);
+    expect(cuaSpotlight).not.toHaveClass('is-active');
 
     // Mid-run check after launch + vision + first moveCursorTo(f1) arrival
     act(() => {
@@ -233,6 +272,7 @@ describe('Apple Keynote Showcase Integration', () => {
     const cursorEl = document.querySelector('.sim-cursor') as HTMLElement | null;
     expect(cursorEl).not.toBeNull();
     expect(cursorEl).toHaveClass('active');
+    expect(cursorEl!.querySelector('.sim-cursor-halo')).not.toBeNull();
     expect(cursorEl!.style.left).toMatch(/^\d+px$/);
     expect(cursorEl!.style.top).toMatch(/^\d+px$/);
     expect(cursorEl!.style.left).not.toBe('50%');
@@ -241,7 +281,7 @@ describe('Apple Keynote Showcase Integration', () => {
     const initialRipple = document.getElementById('cuaRipple');
     expect(initialRipple).not.toBeNull();
 
-    // Advance past worst-case total CUA duration (~4,770ms total)
+    // Advance past worst-case total CUA duration (~5,190ms total)
     act(() => {
       vi.advanceTimersByTime(5000);
     });
