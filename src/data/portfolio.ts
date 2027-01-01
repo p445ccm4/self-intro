@@ -3,7 +3,7 @@ import type { PortfolioData } from "../types";
 export const portfolioData: PortfolioData = {
   personal: {
     name: "Chan Chun Ming, Michael",
-    title: "AI Agent Engineer",
+    title: "AI Engineering Manager & Agentic Platform Architect",
     email: "michaelchan@ymail.com",
     phone: "6035 8263",
     whatsapp: "https://wa.me/85260358263",
@@ -11,18 +11,21 @@ export const portfolioData: PortfolioData = {
     github: "https://github.com/p445ccm4",
     resume: "/Resume 10-2026.pdf",
     summary:
-      "AI Agent Engineer with over 3 years of experience in AI Agent and Full-Stack Software Development. Specializes in building Enterprise GenAI Platforms and Solutions for financial institutions. Adept at translating business needs into technical designs and driving digital/AI transformation for non-technical stakeholders.",
+      "AI Engineering Manager & Agentic Platform Architect building internal AI developer platforms, self-service app studios, and automated agent governance. Designed and shipped a 4-app closed-loop ecosystem in 1 month—enabling engineers and non-technical colleagues to build, verify, and govern enterprise-level AI agents under strict compliance.",
   },
   experience: [
     {
       id: "bea-manager",
-      role: "Manager",
+      role: "Manager — AI Engineering & Agentic Platforms",
       company: "The Bank of East Asia Limited",
       period: "September 2026 – Now",
-      description: "Research and development of Agentic AI Solutions within a strict compliance environment.",
+      description:
+        "Architecting a 4-app closed-loop internal AI platform—coding runtime, self-service app studio, visual QA agent, and LLM-as-a-Judge governance—within a strict compliance environment.",
       details: [
-        "Research and development of Agentic AI Solutions within a strict compliance environment.",
-        "Collaborate with cross-functional teams, fostering a cooperative environment.",
+        "Built Antigravity Workbench, a safe HITL coding runtime adopted daily by 3 engineers with 4-tier execution guardrails and real-time workspace diffing.",
+        "Created WebApp Studio, a self-service low-code AI builder empowering 2 non-technical colleagues to generate, preview, and ship internal apps to private Cloud Run.",
+        "Engineered AskAsk*, a 100-worker concurrent LLM-as-a-Judge evaluation platform governing enterprise-level AI agents & chatbots with SQLite WAL SSOT and Pass@N / Pass^N reliability metrics.",
+        "Deployed Computer-Use QA Agent (stateless Chromium + Gemini Vision) alongside OAuth-delegated ADK tool integrations to automate visual regression walkthroughs and release cards.",
       ],
     },
     {
@@ -97,6 +100,70 @@ export const portfolioData: PortfolioData = {
   ],
   projects: [
     {
+      id: "antigravity-workbench",
+      title: "Antigravity Workbench",
+      role: "Architect & Lead Builder",
+      company: "Enterprise AI Platform",
+      period: "December 2026 – Now",
+      description:
+        "Safe human-in-the-loop (HITL) AI coding runtime and multi-agent workspace used daily by 3 engineers.",
+      details: [
+        "Enforces 4-tier execution guardrails (Read Only, Ask Before Fix, Sandboxed Auto, Unsandboxed) to eliminate blind auto-apply risks in regulated codebases.",
+        "Integrates OAuth-delegated ADK tools, real-time SSE workspace streaming, and explicit file diff / command approval checkpoints.",
+        "Captures reproducible engineering session traces that feed directly into reusable agent skills and platform fixes.",
+      ],
+      tech: ["TypeScript", "React", "FastAPI", "HITL Agent Governance", "ADK", "OAuth", "SSE"],
+      accessNote: "Internal enterprise platform — interactive sanitized mockup available on homepage.",
+    },
+    {
+      id: "webapp-studio",
+      title: "WebApp Studio",
+      role: "Architect & Lead Builder",
+      company: "Enterprise AI Platform",
+      period: "December 2026 – Now",
+      description:
+        "Self-service low-code AI app builder enabling 2 non-technical colleagues to generate, preview, and ship internal apps.",
+      details: [
+        "Translates plain-language requirements from domain colleagues into scaffolded Next.js 15 & FastAPI internal applications.",
+        "Provides instant Live Preview sandboxing with checkpoint rollback and versioned releases.",
+        "Supports one-click private Cloud Run publishing backed by SQLite WAL and cloud object persistence.",
+      ],
+      tech: ["Next.js 15", "FastAPI", "Cloud Run", "SQLite WAL", "Blue-Green CI/CD"],
+      accessNote: "Internal enterprise platform — interactive sanitized mockup available on homepage.",
+    },
+    {
+      id: "computer-use-agent",
+      title: "Computer-Use QA Agent",
+      role: "Architect & Lead Builder",
+      company: "Enterprise AI Platform",
+      period: "December 2026 – Now",
+      description:
+        "Stateless Chromium + Gemini Vision QA agent automating end-to-end visual verification, MP4 capture, and release cards.",
+      details: [
+        "Runs stateless Playwright + Chromium browser sessions guided by Gemini Vision coordinates without brittle CSS-selector maintenance.",
+        "Produces full MP4 walkthrough recordings and stitched contact-sheet artifacts for every release verification run.",
+        "Automatically publishes structured Teams / Outlook release summary cards upon passing QA gates.",
+      ],
+      tech: ["Playwright", "Chromium", "Gemini Vision", "Python", "FastAPI", "Visual QA"],
+      accessNote: "Internal enterprise QA service — interactive sanitized mockup available on homepage.",
+    },
+    {
+      id: "ask-ask-something",
+      title: "AskAsk* (ask-ask-something)",
+      role: "Architect & Lead Builder",
+      company: "Enterprise AI Platform",
+      period: "November 2026 – Now",
+      description:
+        "100-worker concurrent LLM-as-a-Judge evaluation platform with SQLite WAL SSOT and Pass@N / Pass^N reliability scoring governing enterprise-level AI agents & chatbots.",
+      details: [
+        "Executes 100-worker concurrent multi-turn evaluations against Enterprise HR Advisory Chatbot, Enterprise Legal & Compliance Chatbot, and internal agentic APIs across sbx / dev / uat / prod.",
+        "Uses SQLite WAL as single source of truth (SSOT) for historical run comparison, flaky-turn detection, and Pass@N / Pass^N stability metrics.",
+        "Scores multi-turn responses with Gemini LLM-as-a-Judge and writes results back to Excel (.xlsx) preserving original formatting.",
+      ],
+      tech: ["Python", "SQLite WAL", "LLM-as-a-Judge", "Pass@N / Pass^N Eval", "Agent Skills", "Excel"],
+      githubLinks: ["https://github.com/p445ccm4/ask-ask-something"],
+    },
+    {
       id: "bea-hackathon-score-sheet",
       title: "BEA x Google Cloud AI Hackathon Score Sheet",
       role: "Builder",
@@ -112,37 +179,6 @@ export const portfolioData: PortfolioData = {
       accessNote: "Reach out to me for access.",
     },
     {
-      id: "ying-lai-renovation",
-      title: "Ying Lai Renovation Procurement Tracker",
-      role: "Builder",
-      company: "Self Project",
-      period: "November 2026",
-      description: "Mobile-first renovation procurement tracker for Hong Kong new-home fit-outs.",
-      details: [
-        "Supports appliance/furniture model comparison, receipt logging, and delivery/install scheduling.",
-        "Live demo: https://ying-lai-renovation.vercel.app/",
-      ],
-      tech: ["Next.js", "React", "PWA", "Vercel"],
-      demoLinks: ["https://ying-lai-renovation.vercel.app/"],
-      accessNote: "Reach out to me for access.",
-    },
-    {
-      id: "ask-ask-something",
-      title: "AskAsk* (ask-ask-something)",
-      role: "Builder",
-      company: "Self Project",
-      period: "November 2026",
-      description:
-        "Reusable Agent Skill & Antigravity Plugin for concurrent multi-turn AI agent UAT batch evaluation with LLM-as-a-Judge.",
-      details: [
-        "Runs concurrent multi-turn UAT conversations against agent endpoints.",
-        "Scores answers with Gemini LLM-as-a-Judge and writes results back to Excel in original formatting.",
-        "Installable as an agent skill / Antigravity plugin for regression-friendly prompt/RAG iteration.",
-      ],
-      tech: ["Python", "Agent Skills", "LLM-as-a-Judge", "UAT", "Excel"],
-      githubLinks: ["https://github.com/p445ccm4/ask-ask-something"],
-    },
-    {
       id: "pptx-studio",
       title: "PPTX Studio",
       role: "Builder",
@@ -156,6 +192,21 @@ export const portfolioData: PortfolioData = {
       ],
       tech: ["TypeScript", "PPTX", "TDD", "Antigravity SDK"],
       githubLinks: ["https://github.com/p445ccm4/pptx-studio"],
+      accessNote: "Reach out to me for access.",
+    },
+    {
+      id: "ying-lai-renovation",
+      title: "Ying Lai Renovation Procurement Tracker",
+      role: "Personal Micro-Project",
+      company: "Personal Side Project",
+      period: "November 2026",
+      description: "Personal mobile-first renovation procurement micro-app for tracking fit-out items and receipts.",
+      details: [
+        "Supports appliance/furniture model comparison, receipt logging, and delivery/install scheduling.",
+        "Live demo: https://ying-lai-renovation.vercel.app/",
+      ],
+      tech: ["Next.js", "React", "PWA", "Vercel"],
+      demoLinks: ["https://ying-lai-renovation.vercel.app/"],
       accessNote: "Reach out to me for access.",
     },
     {
@@ -425,6 +476,9 @@ export const portfolioData: PortfolioData = {
   skills: {
     genAI: [
       "Agentic AI Workflows",
+      "HITL Agent Governance",
+      "LLM-as-a-Judge",
+      "Pass@N / Pass^N Eval",
       "Agent Harness",
       "RAG",
       "Prompt Engineering",
@@ -434,6 +488,8 @@ export const portfolioData: PortfolioData = {
     ],
     mlOps: [
       "On-premise LLM hosting",
+      "Gemini Vision",
+      "Computer-Use QA",
       "PyTorch",
       "TensorFlow",
       "FastMCP",
@@ -442,8 +498,30 @@ export const portfolioData: PortfolioData = {
       "ONNX",
       "TensorRT",
     ],
-    database: ["Vector DB", "noSQL", "SQL", "ORM", "DB Migration"],
-    web: ["RESTFUL", "gRPC", "React.js", "Nest.js", "GoLang", "Spring Boot", "Flutter"],
-    devOps: ["Docker", "Kubernetes", "CI/CD", "AWS", "GCP", "Azure", "ELK", "IAM"],
+    database: ["SQLite WAL", "Vector DB", "noSQL", "SQL", "ORM", "DB Migration"],
+    web: [
+      "Next.js 15",
+      "FastAPI",
+      "Playwright",
+      "React.js",
+      "Nest.js",
+      "GoLang",
+      "Spring Boot",
+      "RESTFUL",
+      "gRPC",
+      "Flutter",
+    ],
+    devOps: [
+      "Cloud Run",
+      "Blue-Green CI/CD",
+      "Docker",
+      "Kubernetes",
+      "CI/CD",
+      "AWS",
+      "GCP",
+      "Azure",
+      "ELK",
+      "IAM",
+    ],
   },
 };
