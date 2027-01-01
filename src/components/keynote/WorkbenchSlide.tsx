@@ -19,7 +19,6 @@ import {
   ListChecks,
   ListTodo,
   Loader2,
-  RotateCcw,
   Search,
   Send,
   ShieldAlert,
@@ -27,6 +26,7 @@ import {
   Wrench,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
+import { ReplayIconButton } from './KeynotePrimitives';
 import { useTypewriter } from './useTypewriter';
 import { trackEvent } from '../../services/telemetry';
 
@@ -805,15 +805,10 @@ export const WorkbenchSlide = () => {
       isGuiding={showComposerGuide || showSendGuide || phase === 'awaiting_approval'}
       headerActions={
         phase === 'done' ? (
-          <button
-            type="button"
+          <ReplayIconButton
             onClick={handleReplay}
-            className="chrome-btn"
-            aria-label="Replay Coding Agent workflow"
-          >
-            <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>Replay</span>
-          </button>
+            ariaLabel="Replay Coding Agent workflow"
+          />
         ) : undefined
       }
       blockId="app-workbench"
@@ -832,8 +827,7 @@ export const WorkbenchSlide = () => {
                 <span>Workspace: claims-api · Agent (Ask First)</span>
               </div>
               <p className="m-0 text-xs sm:text-sm text-[var(--ag-text)] leading-relaxed">
-                Click the composer below to type the engineering request and watch 14 sandboxed
-                tools, web RFC research, a subagent security audit, and a human diff gate run.
+                Click composer below to run 14 sandboxed tools, web search &amp; diff approval.
               </p>
             </div>
           ) : (
@@ -899,19 +893,6 @@ export const WorkbenchSlide = () => {
         </div>
 
         <div className="wb-composer relative shrink-0 space-y-1.5">
-          {showComposerGuide && (
-            <div className="guide-pointer-tip absolute -top-7 left-3 z-30">
-              <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Click to type prompt</span>
-            </div>
-          )}
-          {showSendGuide && (
-            <div className="guide-pointer-tip absolute -top-7 right-3 z-30">
-              <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Click Send to run agent</span>
-            </div>
-          )}
-
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[var(--ag-text-muted)]">
             <span className="inline-flex items-center gap-1">
               <Cpu className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
@@ -925,11 +906,26 @@ export const WorkbenchSlide = () => {
               />
               <span>Agent (Ask First)</span>
             </span>
-            <span aria-hidden="true">·</span>
-            <span className="inline-flex items-center gap-1">
+            <span aria-hidden="true" className="hidden sm:inline">
+              ·
+            </span>
+            <span className="hidden sm:inline-flex items-center gap-1">
               <Globe className="size-3.5 shrink-0 text-[var(--ag-emerald)]" aria-hidden="true" />
               <span>Web Search On</span>
             </span>
+
+            {showComposerGuide && (
+              <div className="guide-pointer-tip guide-focus ml-auto">
+                <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Click to type prompt</span>
+              </div>
+            )}
+            {showSendGuide && (
+              <div className="guide-pointer-tip guide-focus ml-auto">
+                <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Click Send to run agent</span>
+              </div>
+            )}
           </div>
 
           <div className="flex items-center gap-2">
@@ -966,10 +962,12 @@ export const WorkbenchSlide = () => {
                 type="button"
                 disabled={!typedReady || isBusy}
                 onClick={handleSend}
-                className={`btn btn-sm btn-primary ${showSendGuide ? 'target-ring' : ''}`}
+                aria-label="Send"
+                title="Send"
+                className={`btn btn-sm btn-primary btn-icon-mobile ${showSendGuide ? 'target-ring' : ''}`}
               >
                 <Send className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Send</span>
+                <span className="hidden sm:inline">Send</span>
               </button>
             </div>
           </div>

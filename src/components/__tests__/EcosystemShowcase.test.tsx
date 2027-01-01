@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
 import { Home } from '../../pages/Home';
 import { JourneyPage } from '../../pages/JourneyPage';
@@ -259,6 +259,76 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(screen.getByText('Used 14 tools')).toBeInTheDocument();
     expect(screen.getAllByText(/18 passed in 0\.74s/i).length).toBeGreaterThan(0);
     expect(screen.getByText('Completed')).toBeInTheDocument();
+  });
+
+  it('renders WorkbenchSlide with icon-only Replay, inline non-overhanging guide tips, concise copy, and responsive Send/metadata', () => {
+    vi.useFakeTimers();
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
+
+    const wbFrame = document.querySelector('[data-block-id="app-workbench"]') as HTMLElement;
+    expect(wbFrame).not.toBeNull();
+    const wb = within(wbFrame);
+    expect(wbFrame.querySelectorAll('.-top-7').length).toBe(0);
+
+    expect(
+      wb.getByText('Click composer below to run 14 sandboxed tools, web search & diff approval.'),
+    ).toBeInTheDocument();
+
+    const composerTip = wb.getByText('Click to type prompt').closest('.guide-pointer-tip');
+    expect(composerTip).not.toBeNull();
+    expect(composerTip).not.toHaveClass('absolute');
+    expect(composerTip).not.toHaveClass('-top-7');
+    expect(composerTip).toHaveClass('guide-focus');
+    expect(wbFrame.querySelector('.wb-composer')?.contains(composerTip!)).toBe(true);
+
+    const webSearchSpan = wb.getByText('Web Search On').closest('span.hidden');
+    expect(webSearchSpan).not.toBeNull();
+    expect(webSearchSpan).toHaveClass('sm:inline-flex');
+
+    const sendBtn = wbFrame.querySelector('.wb-composer button') as HTMLButtonElement;
+    expect(sendBtn).not.toBeNull();
+    expect(sendBtn).toHaveAttribute('aria-label', 'Send');
+    expect(sendBtn).toHaveAttribute('title', 'Send');
+    expect(sendBtn).toHaveClass('btn-icon-mobile');
+    expect(sendBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent('Send');
+
+    fireEvent.click(
+      wb.getByRole('button', { name: /Workbench engineering prompt composer/i }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    const sendTip = wb.getByText('Click Send to run agent').closest('.guide-pointer-tip');
+    expect(sendTip).not.toBeNull();
+    expect(sendTip).not.toHaveClass('absolute');
+    expect(sendTip).not.toHaveClass('-top-7');
+    expect(sendTip).toHaveClass('guide-focus');
+    expect(wbFrame.querySelectorAll('.-top-7').length).toBe(0);
+
+    fireEvent.click(sendBtn);
+    act(() => {
+      vi.advanceTimersByTime(12000);
+    });
+    fireEvent.click(wb.getByRole('button', { name: /Approve & Continue/i }));
+    act(() => {
+      vi.advanceTimersByTime(5500);
+    });
+
+    const replayBtn = wb.getByRole('button', { name: 'Replay Coding Agent workflow' });
+    expect(replayBtn).toHaveClass('chrome-btn', 'chrome-btn-icon');
+    expect(replayBtn).toHaveAttribute('aria-label', 'Replay Coding Agent workflow');
+    expect(replayBtn).toHaveAttribute('title', 'Replay');
+    expect(replayBtn).not.toHaveTextContent('Replay');
   });
 
   it('runs No-Code AI App Studio Visual Edit -> Click KPI -> Apply Edit with skeleton & DOM morph', () => {
