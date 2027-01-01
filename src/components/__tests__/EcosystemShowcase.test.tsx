@@ -17,7 +17,7 @@ describe('Apple Keynote Showcase Integration', () => {
     vi.useRealTimers();
   });
 
-  it('renders minimalist Apple opener and navigates horizontally to all 4 browser-framed apps', () => {
+  it('renders Apple Keynote v2 opener, navigates to all 4 browser-framed apps, and has zero .mission-bar clutter', () => {
     render(
       <ThemeProvider>
         <MemoryRouter>
@@ -27,23 +27,39 @@ describe('Apple Keynote Showcase Integration', () => {
     );
 
     expect(screen.getByText('Chan Chun Ming, Michael')).toBeInTheDocument();
-    expect(screen.getByText(/I built these in just/i)).toBeInTheDocument();
+    expect(screen.getByText(/Enterprise Ecosystem for AI Agents/i)).toBeInTheDocument();
+    expect(
+      screen.getByText(/already being used by my teammates everyday/i),
+    ).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Start Interactive Tour/i })).toBeInTheDocument();
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
-    expect(screen.getByText('https://workbench.internal.app/workspaces/claims-api')).toBeInTheDocument();
+    expect(
+      screen.getByText('https://workbench.internal.app/workspaces/claims-api'),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: '2. Studio' }));
-    expect(screen.getByText('https://studio.internal.app/apps/policy-tracker')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    expect(
+      screen.getByText('https://studio.internal.app/apps/policy-tracker'),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: '3. AskAsk*' }));
-    expect(screen.getByText('https://askask.internal.app/projects/enterprise-ai-chatbot')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '3. Agent Eval' }));
+    expect(
+      screen.getByText('https://askask.internal.app/projects/enterprise-ai-chatbot'),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
-    expect(screen.getByText('https://workbench.internal.app/tools/computer-use-agent')).toBeInTheDocument();
+    expect(
+      screen.getByText('https://workbench.internal.app/tools/computer-use-agent'),
+    ).toBeInTheDocument();
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
   });
 
-  it('runs gated Antigravity Workbench typewriter -> Send -> Approval Gate -> Final Summary flow', () => {
+  it('runs Enterprise Coding Agent 12+ randomized tools trace, ThinkingDrawer, Approval Gate, and final summary', () => {
     vi.useFakeTimers();
 
     render(
@@ -55,11 +71,14 @@ describe('Apple Keynote Showcase Integration', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     const sendBtn = screen.getAllByRole('button', { name: /^Send$/i })[0];
     expect(sendBtn).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: /Workbench engineering prompt composer/i }));
+    fireEvent.click(
+      screen.getByRole('button', { name: /Workbench engineering prompt composer/i }),
+    );
     act(() => {
       vi.advanceTimersByTime(1500);
     });
@@ -67,22 +86,34 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(sendBtn).not.toBeDisabled();
     fireEvent.click(sendBtn);
 
+    const thinkingBtn = screen.getByRole('button', { name: /Antigravity Thinking/i });
+    expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
+
+    // 10 pre-approval steps * max (980 + 70) + 90 = 10,590ms worst-case jitter
     act(() => {
-      vi.advanceTimersByTime(1400);
+      vi.advanceTimersByTime(12000);
     });
+
+    expect(screen.getByText('Used 10 tools')).toBeInTheDocument();
+    expect(thinkingBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(thinkingBtn);
+    expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
 
     const approveBtn = screen.getByRole('button', { name: /Approve & Continue/i });
+    expect(approveBtn).toHaveTextContent('Approve');
     fireEvent.click(approveBtn);
 
+    // 4 post-approval steps * max (980 + 70) + 90 = 4,290ms worst-case jitter
     act(() => {
-      vi.advanceTimersByTime(1300);
+      vi.advanceTimersByTime(5500);
     });
 
+    expect(screen.getByText('Used 14 tools')).toBeInTheDocument();
     expect(screen.getAllByText(/18 passed in 0\.74s/i).length).toBeGreaterThan(0);
-    expect(screen.getByText(/Thought for 1\.6s/i)).toBeInTheDocument();
+    expect(screen.getByText('Completed')).toBeInTheDocument();
   });
 
-  it('runs WebApp Studio Visual Edit -> Click KPI -> Apply Edit with skeleton & DOM morph', () => {
+  it('runs No-Code AI App Studio Visual Edit -> Click KPI -> Apply Edit with skeleton & DOM morph', () => {
     vi.useFakeTimers();
 
     render(
@@ -93,7 +124,9 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2. Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
+
     fireEvent.click(screen.getByRole('button', { name: /Visual Edit/i }));
     expect(screen.getByText('EDITING')).toBeInTheDocument();
 
@@ -102,15 +135,19 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(kpiBlock!);
 
     fireEvent.click(screen.getByRole('button', { name: /Apply Edit/i }));
+    expect(kpiBlock).toHaveAttribute('aria-busy', 'true');
+
+    // 6 patch steps * max (680 + 55) + 70 = 4,480ms worst-case jitter
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(5500);
     });
 
     expect(screen.getByText('1.2h (2 Near SLA)')).toBeInTheDocument();
     expect(screen.getByText('Synced')).toBeInTheDocument();
+    expect(screen.getByText('Applied 6 actions')).toBeInTheDocument();
   });
 
-  it('runs AskAsk* Tester input -> Expected -> AI Review -> Save T005 -> 5x regression stagger', () => {
+  it('runs Agent Eval Harness Question -> Expected -> AI Review -> Save T005 -> Run 5x Suite flow', () => {
     vi.useFakeTimers();
 
     render(
@@ -121,41 +158,49 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '3. AskAsk*' }));
+    fireEvent.click(screen.getByRole('button', { name: '3. Agent Eval' }));
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     const qInput = screen.getByLabelText(/1\. Tester Question/i);
     fireEvent.change(qInput, { target: { value: 'Does unused leave carry over past Q1?' } });
 
-    const askSendBtns = screen.getAllByRole('button', { name: /^Send$/i });
-    const askSendBtn = askSendBtns.find((btn) => !btn.hasAttribute('disabled'));
+    const askSendBtn = screen
+      .getAllByRole('button', { name: /^Send$/i })
+      .find((btn) => !btn.hasAttribute('disabled'));
     expect(askSendBtn).toBeDefined();
     fireEvent.click(askSendBtn!);
 
     expect(screen.getByText(/Enterprise Chatbot:/i)).toBeInTheDocument();
 
-    const expInput = screen.getByLabelText(/2\. Expected Answer/i);
+    const expInput = screen.getByLabelText(/Expected Answer \/ Rubric/i);
     fireEvent.change(expInput, { target: { value: 'Mention 5-day cap and Mar 31 cutoff.' } });
 
-    fireEvent.click(screen.getByRole('button', { name: /3\. AI Review/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^AI Review$/i }));
     act(() => {
-      vi.advanceTimersByTime(600);
+      vi.advanceTimersByTime(700);
     });
 
-    fireEvent.click(screen.getByRole('button', { name: /4\. Save to Suite/i }));
+    expect(screen.getByText('PASS 1.0')).toBeInTheDocument();
+    expect(screen.getByText(/Judge verified 5-day carry-over cap/i)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Save T005$/i }));
     expect(screen.getByText('T005 (New)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /5\. Run All Tests \(5x\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Run 5x Suite$/i }));
+    // 5 outcomes * max 519ms = 2,595ms worst-case jitter
     act(() => {
-      vi.advanceTimersByTime(2400);
+      vi.advanceTimersByTime(3200);
     });
 
+    expect(screen.getByRole('button', { name: /^Completed 5x$/i })).toBeInTheDocument();
     expect(screen.getByText('80.0%')).toBeInTheDocument();
+    expect(screen.getByText('100%')).toBeInTheDocument();
     expect(screen.getByText('60.0%')).toBeInTheDocument();
     expect(screen.getByText(/FLAKY 0\.8/i)).toBeInTheDocument();
     expect(screen.getByText(/FAIL 0\.2/i)).toBeInTheDocument();
   });
 
-  it('runs Computer-Use Agent left chat -> virtual screen cursor & field typing -> contact sheet summary', () => {
+  it('runs Computer-Use Agent Visual QA with px cursor updates, #cuaRipple on arrival, and contact sheet summary', () => {
     vi.useFakeTimers();
 
     render(
@@ -167,8 +212,9 @@ describe('Apple Keynote Showcase Integration', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
-    fireEvent.click(screen.getByRole('button', { name: /CUA request composer/i }));
+    expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
+    fireEvent.click(screen.getByRole('button', { name: /CUA request composer/i }));
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -179,16 +225,42 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(cuaSendBtn).toBeDefined();
     fireEvent.click(cuaSendBtn!);
 
+    // Mid-run check after launch + vision + first moveCursorTo(f1) arrival
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(1500);
     });
 
+    const cursorEl = document.querySelector('.sim-cursor') as HTMLElement | null;
+    expect(cursorEl).not.toBeNull();
+    expect(cursorEl).toHaveClass('active');
+    expect(cursorEl!.style.left).toMatch(/^\d+px$/);
+    expect(cursorEl!.style.top).toMatch(/^\d+px$/);
+    expect(cursorEl!.style.left).not.toBe('50%');
+    expect(cursorEl!.style.top).not.toBe('50%');
+
+    const initialRipple = document.getElementById('cuaRipple');
+    expect(initialRipple).not.toBeNull();
+
+    // Advance past worst-case total CUA duration (~4,770ms total)
+    act(() => {
+      vi.advanceTimersByTime(5000);
+    });
+
+    expect(cursorEl!.style.left).toBe('340px');
+    expect(cursorEl!.style.top).toBe('225px');
+
+    const finalRipple = document.getElementById('cuaRipple');
+    expect(finalRipple).not.toBeNull();
+    expect(finalRipple!.style.left).toBe('340px');
+    expect(finalRipple!.style.top).toBe('225px');
+
     expect(screen.getByText(/BUG CAUGHT:/i)).toBeInTheDocument();
+    expect(screen.getByText(/RunResponse · Visual QA Finished/i)).toBeInTheDocument();
     expect(screen.getByText('f05')).toBeInTheDocument();
     expect(screen.getByText('SAVED')).toBeInTheDocument();
   });
 
-  it('runs WebApp Studio Mission 2 drag-to-crop table flow', () => {
+  it('switches No-Code AI App Studio to Drag-Crop Table via BrowserWindow chrome button and completes drag-crop flow', () => {
     vi.useFakeTimers();
 
     render(
@@ -199,8 +271,10 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2. Studio' }));
-    fireEvent.click(screen.getByRole('tab', { name: /2\. Drag to Crop Table/i }));
+    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: /Try Drag-Crop Demo/i }));
+    expect(screen.getByRole('button', { name: /Switch to Block Click/i })).toBeInTheDocument();
+
     fireEvent.click(screen.getByRole('button', { name: /Visual Edit/i }));
 
     const tableBlock = document.getElementById('studioTableBlock');
@@ -212,13 +286,14 @@ describe('Apple Keynote Showcase Integration', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /Apply Edit/i }));
     act(() => {
-      vi.advanceTimersByTime(1600);
+      vi.advanceTimersByTime(5500);
     });
 
     expect(screen.getByText(/Recent Submissions · Search \+ Q4 Filter/i)).toBeInTheDocument();
+    expect(screen.getByText('Applied 6 actions')).toBeInTheDocument();
   });
 
-  it('runs Computer-Use Agent Scenario 2 feature demo recording flow', () => {
+  it('switches Computer-Use Agent to Video Demo via BrowserWindow chrome button and completes recording flow', () => {
     vi.useFakeTimers();
 
     render(
@@ -230,9 +305,10 @@ describe('Apple Keynote Showcase Integration', () => {
     );
 
     fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
-    fireEvent.click(screen.getByRole('tab', { name: /2\. Record New Feature Video/i }));
-    fireEvent.click(screen.getByRole('button', { name: /CUA request composer/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Switch to Video Demo/i }));
+    expect(screen.getByRole('button', { name: /Switch to Visual QA/i })).toBeInTheDocument();
 
+    fireEvent.click(screen.getByRole('button', { name: /CUA request composer/i }));
     act(() => {
       vi.advanceTimersByTime(2000);
     });
@@ -244,11 +320,20 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(cuaSendBtn!);
 
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(6500);
     });
 
+    const cursorEl = document.querySelector('.sim-cursor') as HTMLElement | null;
+    expect(cursorEl).not.toBeNull();
+    expect(cursorEl!.style.left).toBe('340px');
+    expect(cursorEl!.style.top).toBe('225px');
+
+    const finalRipple = document.getElementById('cuaRipple');
+    expect(finalRipple).not.toBeNull();
+
     expect(screen.getByText(/RECORDED:/i)).toBeInTheDocument();
-    expect(screen.getByText(/Release Demo Recorded \(ok: true\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/RunResponse · Release Demo Recorded/i)).toBeInTheDocument();
+    expect(screen.getAllByText('ok: true').length).toBeGreaterThan(0);
   });
 
   it('renders dedicated /journey route with Timeline, Skills, and Education', () => {
