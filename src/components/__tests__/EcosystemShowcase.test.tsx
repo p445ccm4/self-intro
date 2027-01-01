@@ -464,43 +464,85 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    const qInput = screen.getByLabelText(/1\. Tester Question/i);
-    fireEvent.change(qInput, { target: { value: 'Does unused leave carry over past Q1?' } });
+    const askFrame = document.querySelector('[data-block-id="app-askask"]') as HTMLElement;
+    expect(askFrame).not.toBeNull();
+    expect(askFrame.querySelectorAll('input, textarea').length).toBe(0);
 
-    const askSendBtn = screen
-      .getAllByRole('button', { name: /^Send$/i })
-      .find((btn) => !btn.hasAttribute('disabled'));
-    expect(askSendBtn).toBeDefined();
-    fireEvent.click(askSendBtn!);
+    const askWithin = within(askFrame);
+    const askSpotlight = askFrame.querySelector('.guide-spotlight-backdrop');
+    expect(askSpotlight).toHaveClass('is-active');
 
-    expect(screen.getByText(/Enterprise Chatbot:/i)).toBeInTheDocument();
+    const qTip = askWithin.getByText('Click to auto-fill question').closest('.guide-pointer-tip');
+    expect(qTip).toHaveClass('guide-focus');
 
-    const expInput = screen.getByLabelText(/Expected Answer \/ Rubric/i);
-    fireEvent.change(expInput, { target: { value: 'Mention 5-day cap and Mar 31 cutoff.' } });
+    const askSendBtn = askWithin.getByRole('button', { name: /^Send$/i });
+    expect(askSendBtn).toBeDisabled();
 
-    fireEvent.click(screen.getByRole('button', { name: /^AI Review$/i }));
+    const qComposer = askWithin.getByRole('button', { name: /1\. Tester Question/i });
+    expect(qComposer).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(qComposer);
+
+    expect(askSpotlight).not.toHaveClass('is-active');
+    expect(askFrame.querySelector('.typing-caret')).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(askSpotlight).toHaveClass('is-active');
+    expect(askFrame.querySelector('.typing-caret')).toBeNull();
+    expect(
+      askWithin.getByText('Click Send').closest('.guide-pointer-tip'),
+    ).toHaveClass('guide-focus');
+    expect(askSendBtn).not.toBeDisabled();
+    fireEvent.click(askSendBtn);
+
+    expect(askWithin.getByText(/Enterprise Chatbot:/i)).toBeInTheDocument();
+    expect(askSpotlight).toHaveClass('is-active');
+    expect(
+      askWithin.getByText('Click to auto-fill rubric').closest('.guide-pointer-tip'),
+    ).toHaveClass('guide-focus');
+
+    const expComposer = askWithin.getByRole('button', { name: /Expected Answer \/ Rubric/i });
+    expect(expComposer).toHaveAttribute('aria-disabled', 'false');
+    fireEvent.click(expComposer);
+
+    expect(askSpotlight).not.toHaveClass('is-active');
+    expect(askFrame.querySelector('.typing-caret')).not.toBeNull();
+
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+
+    expect(askSpotlight).toHaveClass('is-active');
+    expect(askFrame.querySelector('.typing-caret')).toBeNull();
+    expect(
+      askWithin.getByText('Run AI Judge').closest('.guide-pointer-tip'),
+    ).toHaveClass('guide-focus');
+
+    fireEvent.click(askWithin.getByRole('button', { name: /^AI Review$/i }));
     act(() => {
       vi.advanceTimersByTime(700);
     });
 
-    expect(screen.getByText('PASS 1.0')).toBeInTheDocument();
-    expect(screen.getByText(/Judge verified 5-day carry-over cap/i)).toBeInTheDocument();
+    expect(askWithin.getByText('PASS 1.0')).toBeInTheDocument();
+    expect(askWithin.getByText(/Judge verified 5-day carry-over cap/i)).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Save T005$/i }));
-    expect(screen.getByText('T005 (New)')).toBeInTheDocument();
+    fireEvent.click(askWithin.getByRole('button', { name: /^Save T005$/i }));
+    expect(askWithin.getByText('T005 (New)')).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Run 5x Suite$/i }));
+    fireEvent.click(askWithin.getByRole('button', { name: /^Run 5x Suite$/i }));
     // 5 outcomes * max 519ms = 2,595ms worst-case jitter
     act(() => {
       vi.advanceTimersByTime(3200);
     });
 
-    expect(screen.getByRole('button', { name: /^Completed 5x$/i })).toBeInTheDocument();
-    expect(screen.getByText('80.0%')).toBeInTheDocument();
-    expect(screen.getByText('100%')).toBeInTheDocument();
-    expect(screen.getByText('60.0%')).toBeInTheDocument();
-    expect(screen.getByText(/FLAKY 0\.8/i)).toBeInTheDocument();
-    expect(screen.getByText(/FAIL 0\.2/i)).toBeInTheDocument();
+    expect(askWithin.getByRole('button', { name: /^Completed 5x$/i })).toBeInTheDocument();
+    expect(askWithin.getByText('80.0%')).toBeInTheDocument();
+    expect(askWithin.getByText('100%')).toBeInTheDocument();
+    expect(askWithin.getByText('60.0%')).toBeInTheDocument();
+    expect(askWithin.getByText(/FLAKY 0\.8/i)).toBeInTheDocument();
+    expect(askWithin.getByText(/FAIL 0\.2/i)).toBeInTheDocument();
   });
 
   it('runs Computer-Use Agent Visual QA with px cursor updates, #cuaRipple on arrival, and contact sheet summary', () => {
@@ -876,13 +918,15 @@ describe('Apple Keynote Showcase Integration', () => {
       expect(sendBtn).toHaveAttribute('title', 'Send');
       expect(sendBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent('Send');
 
-      fireEvent.change(askWithin.getByLabelText(/1\. Tester Question/i), {
-        target: { value: 'Does unused leave carry over past Q1?' },
+      fireEvent.click(askWithin.getByRole('button', { name: /1\. Tester Question/i }));
+      act(() => {
+        vi.advanceTimersByTime(1000);
       });
       fireEvent.click(sendBtn);
 
-      fireEvent.change(askWithin.getByLabelText(/Expected Answer \/ Rubric/i), {
-        target: { value: 'Mention 5-day cap and Mar 31 cutoff.' },
+      fireEvent.click(askWithin.getByRole('button', { name: /Expected Answer \/ Rubric/i }));
+      act(() => {
+        vi.advanceTimersByTime(1500);
       });
       fireEvent.click(askWithin.getByRole('button', { name: /^AI Review$/i }));
       act(() => {
@@ -1167,5 +1211,51 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(applyBar).not.toHaveClass('absolute');
     expect(applyTip).toHaveClass('guide-pointer-tip', 'guide-focus');
     expect(applyBtn).toHaveClass('target-ring', 'guide-focus');
+  });
+
+  it('contains zero native <input> or <textarea> elements across all 4 app simulators and supports label click & keyboard Enter/Space in AskAskSlide', () => {
+    vi.useFakeTimers();
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const appBlockIds = ['app-workbench', 'app-studio', 'app-askask', 'app-cua'];
+    for (const blockId of appBlockIds) {
+      const frame = document.querySelector(`[data-block-id="${blockId}"]`) as HTMLElement | null;
+      expect(frame).not.toBeNull();
+      expect(frame!.querySelectorAll('input, textarea').length).toBe(0);
+    }
+
+    fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
+    const askFrame = document.querySelector('[data-block-id="app-askask"]') as HTMLElement;
+    const askWithin = within(askFrame);
+
+    // Clicking the Question label triggers click-to-type identically to clicking the box
+    fireEvent.click(askWithin.getByText('1. Tester Question'));
+    act(() => {
+      vi.advanceTimersByTime(1000);
+    });
+    expect(
+      askWithin.getByText('Can unused annual leave carry over past Q1?'),
+    ).toBeInTheDocument();
+
+    fireEvent.click(askWithin.getByRole('button', { name: /^Send$/i }));
+
+    // Keyboard Enter on Expected Rubric role="button" triggers click-to-type
+    const expComposer = askWithin.getByRole('button', { name: /Expected Answer \/ Rubric/i });
+    fireEvent.keyDown(expComposer, { key: 'Enter' });
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    expect(
+      askWithin.getByText(
+        'State 5-day carry-over cap to Mar 31 and reference Self-Service Portal sign-off.',
+      ),
+    ).toBeInTheDocument();
   });
 });

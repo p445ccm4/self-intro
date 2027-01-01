@@ -64,18 +64,20 @@ const DEFAULT_EXPECTED =
 export const AskAskSlide = () => {
   const [phase, setPhase] = useState<0 | 1 | 2 | 3 | 4 | 5 | 6>(0);
   const [question, setQuestion] = useState('');
+  const [isTypingQuestion, setIsTypingQuestion] = useState(false);
+  const [questionReady, setQuestionReady] = useState(false);
   const [sentQuestion, setSentQuestion] = useState('');
   const [expected, setExpected] = useState('');
+  const [isTypingExpected, setIsTypingExpected] = useState(false);
   const [isReviewing, setIsReviewing] = useState(false);
   const [cases, setCases] = useState<RegressionCase[]>(INITIAL_CASES);
   const [meanVal, setMeanVal] = useState('--');
   const [passAtVal, setPassAtVal] = useState('--');
   const [passPowVal, setPassPowVal] = useState('--');
 
-  const qStartedRef = useRef(false);
-  const eStartedRef = useRef(false);
   const timersRef = useRef<number[]>([]);
-  const { start: startTypewriter, cancel: cancelTypewriter } = useTypewriter();
+  const { start: startQuestionTypewriter, cancel: cancelQuestionTypewriter } = useTypewriter();
+  const { start: startExpectedTypewriter, cancel: cancelExpectedTypewriter } = useTypewriter();
 
   const clearTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -92,19 +94,22 @@ export const AskAskSlide = () => {
   useEffect(() => {
     return () => {
       clearTimers();
-      cancelTypewriter();
+      cancelQuestionTypewriter();
+      cancelExpectedTypewriter();
     };
-  }, [clearTimers, cancelTypewriter]);
+  }, [clearTimers, cancelQuestionTypewriter, cancelExpectedTypewriter]);
 
   const handleReset = () => {
     clearTimers();
-    cancelTypewriter();
-    qStartedRef.current = false;
-    eStartedRef.current = false;
+    cancelQuestionTypewriter();
+    cancelExpectedTypewriter();
     setPhase(0);
     setQuestion('');
+    setIsTypingQuestion(false);
+    setQuestionReady(false);
     setSentQuestion('');
     setExpected('');
+    setIsTypingExpected(false);
     setIsReviewing(false);
     setCases(INITIAL_CASES);
     setMeanVal('--');
@@ -112,49 +117,40 @@ export const AskAskSlide = () => {
     setPassPowVal('--');
   };
 
-  const handleQuestionFocus = () => {
-    if (qStartedRef.current || question.trim() || phase > 0) return;
-    qStartedRef.current = true;
-    startTypewriter(DEFAULT_QUESTION, (slice) => setQuestion(slice), undefined, 15);
-  };
-
-  const handleQuestionChange = (val: string) => {
-    qStartedRef.current = true;
-    cancelTypewriter();
-    setQuestion(val);
+  const handleQuestionActivate = () => {
+    if (phase !== 0 || isTypingQuestion || questionReady) return;
+    setIsTypingQuestion(true);
+    startQuestionTypewriter(
+      DEFAULT_QUESTION,
+      (slice) => setQuestion(slice),
+      () => {
+        setIsTypingQuestion(false);
+        setQuestionReady(true);
+      },
+      15,
+    );
   };
 
   const handleSendQuestion = () => {
     const q = question.trim();
-    if (!q || phase > 0) return;
+    if (!q || !questionReady || phase > 0) return;
     setSentQuestion(q);
     setPhase(1);
     trackEvent('interaction', 'askask_playground_send', { target: 'draft_05' });
   };
 
-  const handleExpectedFocus = () => {
-    if (phase < 1 || eStartedRef.current || expected.trim()) return;
-    eStartedRef.current = true;
-    startTypewriter(
+  const handleExpectedActivate = () => {
+    if (phase !== 1 || isTypingExpected) return;
+    setIsTypingExpected(true);
+    startExpectedTypewriter(
       DEFAULT_EXPECTED,
       (slice) => setExpected(slice),
       () => {
+        setIsTypingExpected(false);
         setPhase((prev) => (prev === 1 ? 2 : prev));
       },
       14,
     );
-  };
-
-  const handleExpectedChange = (val: string) => {
-    eStartedRef.current = true;
-    cancelTypewriter();
-    setExpected(val);
-    if (phase >= 1) {
-      setPhase((prev) => {
-        if (val.trim()) return prev === 1 ? 2 : prev;
-        return prev === 2 ? 1 : prev;
-      });
-    }
   };
 
   const handleAiReview = () => {
@@ -309,9 +305,15 @@ export const AskAskSlide = () => {
   };
 
   const showAiZone = isReviewing || phase >= 3;
+  const showQuestionGuide = phase === 0 && !isTypingQuestion && !questionReady;
+  const showSendGuide = phase === 0 && questionReady && !isTypingQuestion;
+  const showExpectedGuide = phase === 1 && !isTypingExpected;
+  const questionInactive = phase > 0 || isTypingQuestion || questionReady;
+  const expectedInactive = phase !== 1 || isTypingExpected;
+
   const isGuiding =
-    phase === 0 ||
-    (phase === 1 && !expected.trim()) ||
+    (phase === 0 && !isTypingQuestion) ||
+    (phase === 1 && !isTypingExpected) ||
     (phase === 2 && !isReviewing) ||
     phase === 3 ||
     phase === 4;
@@ -345,48 +347,71 @@ export const AskAskSlide = () => {
             <span className="text-xs font-bold text-[var(--ag-text-strong)]">
               Tester Playground · Draft-05
             </span>
-            {phase === 0 && (
+            {showQuestionGuide && (
               <div className="guide-pointer-tip guide-focus">
-                <span>
-                  {question.trim() ? 'Click Send' : 'Click or type question'}
-                </span>
+                <span>Click to auto-fill question</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </div>
+            )}
+            {showSendGuide && (
+              <div className="guide-pointer-tip guide-focus">
+                <span>Click Send</span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
               </div>
             )}
           </div>
 
           <div className="flex flex-col gap-1">
-            <label
-              htmlFor="askPromptInput"
-              className="text-xs font-semibold text-[var(--ag-text-muted)]"
+            <span
+              id="askPromptLabel"
+              onClick={handleQuestionActivate}
+              className={`text-xs font-semibold text-[var(--ag-text-muted)] ${
+                questionInactive ? '' : 'cursor-pointer'
+              }`}
             >
               1. Tester Question
-            </label>
-            <div className="flex gap-1.5">
+            </span>
+            <div className="flex gap-1.5 items-center">
               <div
                 className={`relative flex-1 min-w-0 rounded-lg ${
-                  phase === 0 && !question.trim() ? 'target-ring guide-focus' : ''
+                  showQuestionGuide ? 'guide-focus' : ''
                 }`}
               >
-                <input
+                <div
                   id="askPromptInput"
-                  type="text"
-                  value={question}
-                  onFocus={handleQuestionFocus}
-                  onChange={(e) => handleQuestionChange(e.target.value)}
-                  disabled={phase > 0}
-                  placeholder="Type test question..."
-                  className="w-full h-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs outline-none"
-                />
+                  role="button"
+                  tabIndex={0}
+                  aria-labelledby="askPromptLabel"
+                  aria-disabled={questionInactive}
+                  onClick={handleQuestionActivate}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleQuestionActivate();
+                    }
+                  }}
+                  className={`min-h-[32px] w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] px-2.5 py-1.5 text-xs flex items-center ${
+                    questionInactive ? 'cursor-default' : 'cursor-pointer'
+                  } ${showQuestionGuide ? 'target-ring' : ''}`}
+                >
+                  <span
+                    className={`truncate ${
+                      question ? 'text-[var(--ag-text-strong)]' : 'text-[var(--ag-text-muted)]'
+                    }`}
+                  >
+                    {question || 'Click here to enter tester question...'}
+                  </span>
+                  {isTypingQuestion && <span className="typing-caret shrink-0" aria-hidden="true" />}
+                </div>
               </div>
               <button
                 type="button"
-                disabled={!question.trim() || phase > 0}
+                disabled={!questionReady || phase > 0}
                 onClick={handleSendQuestion}
                 aria-label="Send"
                 title="Send"
                 className={`btn btn-sm btn-primary btn-icon-mobile shrink-0 ${
-                  question.trim() && phase === 0 ? 'target-ring guide-focus' : ''
+                  showSendGuide ? 'target-ring guide-focus' : ''
                 }`}
               >
                 <Send className="size-3.5 shrink-0" aria-hidden="true" />
@@ -459,34 +484,53 @@ export const AskAskSlide = () => {
 
             <div className={`exp-card-expected space-y-1.5 ${showAiZone ? 'is-attached' : ''}`}>
               <div className="flex items-center justify-between gap-2">
-                <label
-                  htmlFor="askExpectedInput"
-                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ag-text-muted)] leading-none"
+                <span
+                  id="askExpectedLabel"
+                  onClick={handleExpectedActivate}
+                  className={`inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ag-text-muted)] leading-none ${
+                    expectedInactive ? '' : 'cursor-pointer'
+                  }`}
                 >
                   <Target className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Expected Answer / Rubric</span>
-                </label>
-                {phase === 1 && !expected.trim() && (
+                </span>
+                {showExpectedGuide && (
                   <div className="guide-pointer-tip guide-focus">
-                    <span>Click to type rubric</span>
+                    <span>Click to auto-fill rubric</span>
                   </div>
                 )}
               </div>
               <div
                 className={`relative w-full rounded-lg ${
-                  phase === 1 && !expected.trim() ? 'target-ring guide-focus' : ''
+                  showExpectedGuide ? 'guide-focus' : ''
                 }`}
               >
-                <textarea
+                <div
                   id="askExpectedInput"
-                  rows={2}
-                  value={expected}
-                  onFocus={handleExpectedFocus}
-                  onChange={(e) => handleExpectedChange(e.target.value)}
-                  disabled={phase < 1 || phase >= 3 || isReviewing}
-                  placeholder="Type expected criteria..."
-                  className="block w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs resize-none leading-snug outline-none"
-                />
+                  role="button"
+                  tabIndex={0}
+                  aria-labelledby="askExpectedLabel"
+                  aria-disabled={expectedInactive}
+                  onClick={handleExpectedActivate}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleExpectedActivate();
+                    }
+                  }}
+                  className={`min-h-[48px] w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] px-2.5 py-1.5 text-xs leading-snug ${
+                    expectedInactive ? 'cursor-default' : 'cursor-pointer'
+                  } ${showExpectedGuide ? 'target-ring' : ''}`}
+                >
+                  <span
+                    className={
+                      expected ? 'text-[var(--ag-text-strong)]' : 'text-[var(--ag-text-muted)]'
+                    }
+                  >
+                    {expected || 'Click here to add expected criteria...'}
+                  </span>
+                  {isTypingExpected && <span className="typing-caret" aria-hidden="true" />}
+                </div>
               </div>
             </div>
           </aside>
