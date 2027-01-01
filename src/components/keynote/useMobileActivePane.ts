@@ -39,7 +39,7 @@ export function useMobileActivePane<T extends string>(
     }
     if (
       typeof window === 'undefined' ||
-      !window.matchMedia?.('(max-width: 767px)').matches
+      !window.matchMedia?.('(max-width: 767px)')?.matches
     ) {
       return;
     }

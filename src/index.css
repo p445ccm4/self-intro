@@ -1282,7 +1282,7 @@
     }
   }
   @media (max-width: 639px) {
-    .keynote-top-util,
+    .keynote-deck .keynote-top-util,
     .btn.btn-icon-mobile {
       width: var(--control-height-sm);
       min-width: var(--control-height-sm);
@@ -1296,6 +1296,7 @@
   }
 
   .keynote-top-nav {
+    position: relative;
     display: inline-flex;
     align-items: center;
     gap: 0.25rem;

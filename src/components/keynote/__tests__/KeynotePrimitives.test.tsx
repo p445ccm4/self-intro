@@ -89,12 +89,19 @@ function HookHarness({
 }
 
 describe('useMobileActivePane & KeynotePrimitives', () => {
+  const originalMatchMediaDescriptor = Object.getOwnPropertyDescriptor(window, 'matchMedia');
+
   beforeEach(() => {
     vi.useFakeTimers();
     mockMatchMedia(true);
   });
 
   afterEach(() => {
+    if (originalMatchMediaDescriptor) {
+      Object.defineProperty(window, 'matchMedia', originalMatchMediaDescriptor);
+    } else {
+      Reflect.deleteProperty(window, 'matchMedia');
+    }
     vi.useRealTimers();
     vi.restoreAllMocks();
   });

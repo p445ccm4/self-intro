@@ -706,7 +706,7 @@ export const StudioSlide = () => {
             </div>
 
             {step === 2 && (
-              <div className="ag-animate-msg-enter shrink-0 mx-2.5 mb-2 md:mx-0 md:mb-0 md:absolute md:left-3 md:right-3 md:bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg md:rounded-lg md:border md:shadow-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="ag-animate-msg-enter shrink-0 mx-2.5 mb-2 md:mx-0 md:mb-0 md:absolute md:left-3 md:right-3 md:bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg md:shadow-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
                   <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>

@@ -294,8 +294,7 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(webSearchSpan).not.toBeNull();
     expect(webSearchSpan).toHaveClass('sm:inline-flex');
 
-    const sendBtn = wbFrame.querySelector('.wb-composer button') as HTMLButtonElement;
-    expect(sendBtn).not.toBeNull();
+    const sendBtn = wb.getByRole('button', { name: 'Send' });
     expect(sendBtn).toHaveAttribute('aria-label', 'Send');
     expect(sendBtn).toHaveAttribute('title', 'Send');
     expect(sendBtn).toHaveClass('btn-icon-mobile');
