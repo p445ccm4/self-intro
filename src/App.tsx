@@ -1,9 +1,11 @@
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Home } from './pages/Home';
+import { JourneyPage } from './pages/JourneyPage';
 import { DetailPage } from './pages/DetailPage';
 import { MockupPage } from './pages/MockupPage';
+import { AdminPage } from './pages/AdminPage';
 import { ThemeProvider } from './utils/theme';
-import { Analytics } from "@vercel/analytics/react"
+import { Analytics } from "@vercel/analytics/react";
 
 function App() {
   return (
@@ -17,7 +19,9 @@ function App() {
           <div className="site-content">
             <Routes>
               <Route path="/" element={<Home />} />
+              <Route path="/journey" element={<JourneyPage />} />
               <Route path="/mockup" element={<MockupPage />} />
+              <Route path="/admin" element={<AdminPage />} />
               <Route path="/project/:id" element={<DetailPage />} />
               <Route path="/experience/:id" element={<DetailPage />} />
               <Route path="/education/:id" element={<DetailPage />} />
