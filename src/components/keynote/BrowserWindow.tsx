@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 
 interface BrowserWindowProps {
   url: string;
-  usageNote: string;
+  usageNote?: string;
+  headerActions?: ReactNode;
   blockId: string;
   blockName: string;
   filePath: string;
@@ -12,6 +13,7 @@ interface BrowserWindowProps {
 export const BrowserWindow = ({
   url,
   usageNote,
+  headerActions,
   blockId,
   blockName,
   filePath,
@@ -26,15 +28,20 @@ export const BrowserWindow = ({
       data-file-path={filePath}
     >
       <div className="browser-chrome">
-        <div className="flex items-center gap-1.5" aria-hidden="true">
+        <div className="flex items-center gap-1.5 shrink-0" aria-hidden="true">
           <span className="size-2.5 rounded-full bg-[#ff5f57] inline-block" />
           <span className="size-2.5 rounded-full bg-[#febc2e] inline-block" />
           <span className="size-2.5 rounded-full bg-[#28c840] inline-block" />
         </div>
         <div className="browser-url-bar">{url}</div>
-        <span className="hidden sm:inline text-xs text-bea-text-secondary whitespace-nowrap">
-          {usageNote}
-        </span>
+        <div className="flex items-center justify-end gap-1.5 shrink-0 min-w-[42px]">
+          {headerActions}
+          {usageNote && (
+            <span className="hidden sm:inline text-xs text-bea-text-secondary whitespace-nowrap">
+              {usageNote}
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="browser-body">{children}</div>

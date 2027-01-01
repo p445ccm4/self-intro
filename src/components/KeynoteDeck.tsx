@@ -19,18 +19,17 @@ import { trackEvent } from '../services/telemetry';
 
 interface SlideMeta {
   index: number;
-  dockLabel: string;
-  counterLabel: string;
+  navLabel: string;
   key: string;
 }
 
 const SLIDES: SlideMeta[] = [
-  { index: 0, dockLabel: 'Intro', counterLabel: 'Intro', key: 'intro' },
-  { index: 1, dockLabel: '1. Workbench', counterLabel: 'App 1 / 4 · Workbench', key: 'workbench' },
-  { index: 2, dockLabel: '2. Studio', counterLabel: 'App 2 / 4 · Studio', key: 'studio' },
-  { index: 3, dockLabel: '3. AskAsk*', counterLabel: 'App 3 / 4 · AskAsk*', key: 'askask' },
-  { index: 4, dockLabel: '4. Computer-Use', counterLabel: 'App 4 / 4 · Computer-Use', key: 'cua' },
-  { index: 5, dockLabel: 'Contact', counterLabel: 'Contact', key: 'contact' },
+  { index: 0, navLabel: 'Intro', key: 'intro' },
+  { index: 1, navLabel: '1. Coding Agent', key: 'workbench' },
+  { index: 2, navLabel: '2. App Studio', key: 'studio' },
+  { index: 3, navLabel: '3. Agent Eval', key: 'askask' },
+  { index: 4, navLabel: '4. Computer-Use', key: 'cua' },
+  { index: 5, navLabel: 'Contact', key: 'contact' },
 ];
 
 export const KeynoteDeck = () => {
@@ -100,15 +99,26 @@ export const KeynoteDeck = () => {
   return (
     <div className="keynote-deck">
       <header className="keynote-top-bar">
-        <div className="inline-flex items-center gap-2 font-semibold text-bea-text-strong min-w-0">
-          <span className="size-2 rounded-full bg-solar-red shrink-0" />
+        <div className="inline-flex items-center gap-2 font-semibold text-[var(--kn-text-strong)] min-w-0">
+          <span className="size-2 rounded-full bg-[var(--kn-accent)] shrink-0" aria-hidden="true" />
           <span className="truncate">Chan Chun Ming, Michael · AI Platforms</span>
         </div>
 
+        <nav className="keynote-top-nav" aria-label="Slide navigation">
+          {SLIDES.map((s) => (
+            <button
+              key={s.key}
+              type="button"
+              onClick={() => goToSlide(s.index)}
+              aria-current={currentSlide === s.index ? 'step' : undefined}
+              className={`keynote-top-nav-btn ${currentSlide === s.index ? 'is-current' : ''}`}
+            >
+              <span>{s.navLabel}</span>
+            </button>
+          ))}
+        </nav>
+
         <div className="flex items-center gap-2 shrink-0">
-          <span className="hidden sm:inline text-xs text-bea-text-secondary">
-            {SLIDES[currentSlide].counterLabel}
-          </span>
           <Link to="/journey" className="btn btn-sm btn-ghost">
             <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Career Journey</span>
@@ -161,22 +171,21 @@ export const KeynoteDeck = () => {
             data-block-name="Keynote Intro"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="max-w-3xl text-center flex flex-col items-center gap-5 px-2">
-              <div className="fade-1 text-xs sm:text-sm font-semibold tracking-[0.16em] uppercase text-bea-text-secondary">
+            <div className="max-w-4xl text-center flex flex-col items-center gap-5 px-2">
+              <div className="fade-1 text-xs sm:text-sm font-semibold tracking-[0.16em] uppercase text-[var(--kn-text-muted)]">
                 Chan Chun Ming, Michael
               </div>
-              <h1 className="fade-2 m-0 text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.06] text-bea-text-strong">
-                I built these in just{' '}
-                <span className="solar-on-white">1 month</span>.
+              <h1 className="fade-2 m-0 text-3xl sm:text-5xl lg:text-6xl font-bold tracking-tight leading-[1.08] text-[var(--kn-text-strong)]">
+                I built an Enterprise Ecosystem for AI Agents for my company in{' '}
+                <span className="text-[var(--kn-accent)]">just 2 months</span>. Here&apos;s the demos.
               </h1>
-              <p className="fade-3 m-0 text-base sm:text-lg text-bea-text-secondary max-w-xl leading-relaxed">
-                Four production internal AI platforms that speed up software delivery, empower
-                non-technical teams, govern enterprise chatbots, and automate browser QA.
+              <p className="fade-3 m-0 text-base sm:text-xl text-[var(--kn-text-muted)] max-w-2xl leading-relaxed">
+                The real apps are already being used by my teammates everyday.
               </p>
               <button
                 type="button"
                 onClick={() => goToSlide(1)}
-                className="fade-3 btn btn-solar"
+                className="fade-3 btn bg-[var(--kn-accent)] text-white hover:opacity-90"
               >
                 <span>Start Interactive Tour</span>
                 <ArrowRight className="size-4 shrink-0" aria-hidden="true" />
@@ -184,53 +193,71 @@ export const KeynoteDeck = () => {
             </div>
           </section>
 
-          {/* SLIDE 1: ANTIGRAVITY WORKBENCH */}
+          {/* SLIDE 1: ENTERPRISE CODING AGENT */}
           <section
             className={`keynote-slide ${currentSlide === 1 ? 'is-active' : ''}`}
-            aria-label="Antigravity Workbench Simulator"
+            aria-label="Enterprise Coding Agent Simulator"
+            data-ai-block="true"
+            data-block-id="slide-coding-agent"
+            data-block-name="Enterprise Coding Agent"
+            data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-3xl fade-1">
-              <div className="text-xs font-bold tracking-wider uppercase text-solar-red mb-1">
-                App 01 · Antigravity Workbench
+            <div className="text-center mb-2.5 max-w-4xl fade-1">
+              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
+                <span>Enterprise Coding Agent</span>
               </div>
-              <h2 className="m-0 text-lg sm:text-2xl font-bold tracking-tight text-bea-text-strong leading-snug">
-                Turns plain-English requests into audited, test-verified code changes — cutting
-                delivery cycles with safe human approval gates.
+              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
+                Modular, embeddable agent foundation — imported out-of-the-box by company apps as a shared git submodule.
               </h2>
+              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
+                Pairs 12+ sandboxed tools with Ask-First human diff &amp; command approval gates.
+              </p>
             </div>
             <WorkbenchSlide />
           </section>
 
-          {/* SLIDE 2: WEBAPP STUDIO */}
+          {/* SLIDE 2: NO-CODE AI APP STUDIO */}
           <section
             className={`keynote-slide ${currentSlide === 2 ? 'is-active' : ''}`}
-            aria-label="WebApp Studio Simulator"
+            aria-label="No-Code AI App Studio Simulator"
+            data-ai-block="true"
+            data-block-id="slide-app-studio"
+            data-block-name="No-Code AI App Studio"
+            data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-3xl fade-1">
-              <div className="text-xs font-bold tracking-wider uppercase text-solar-red mb-1">
-                App 02 · WebApp Studio
+            <div className="text-center mb-2.5 max-w-4xl fade-1">
+              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
+                <span>No-Code AI App Studio</span>
               </div>
-              <h2 className="m-0 text-lg sm:text-2xl font-bold tracking-tight text-bea-text-strong leading-snug">
-                Lets non-technical teams build, visually edit, and deploy internal web apps in
-                minutes — clearing engineering backlogs.
+              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
+                Type your business needs, get an app deployed — click any block or drag-crop any region to edit in natural language.
               </h2>
+              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
+                Non-technical teams iterate live on cloud-hosted apps with zero engineering ticket queues.
+              </p>
             </div>
             <StudioSlide />
           </section>
 
-          {/* SLIDE 3: ASKASK* */}
+          {/* SLIDE 3: AGENT EVAL HARNESS */}
           <section
             className={`keynote-slide ${currentSlide === 3 ? 'is-active' : ''}`}
-            aria-label="AskAsk* Evaluation Simulator"
+            aria-label="Agent Eval Harness Simulator"
+            data-ai-block="true"
+            data-block-id="slide-agent-eval"
+            data-block-name="Agent Eval Harness"
+            data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-3xl fade-1">
-              <div className="text-xs font-bold tracking-wider uppercase text-solar-red mb-1">
-                App 03 · AskAsk*
+            <div className="text-center mb-2.5 max-w-4xl fade-1">
+              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
+                <span>Agent Eval Harness · Use Agent to Improve Agent</span>
               </div>
-              <h2 className="m-0 text-lg sm:text-2xl font-bold tracking-tight text-bea-text-strong leading-snug">
-                Catches flaky AI answers before employees or clients see them — automating
-                multi-run regression testing and release governance.
+              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
+                Let&apos;s not guess — evaluate your Agent Harness with Pass@5 &amp; Pass^5 consistency scores.
               </h2>
+              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
+                Turns QA playground chats into automated 5x parallel AI-as-a-Judge regressions.
+              </p>
             </div>
             <AskAskSlide />
           </section>
@@ -239,15 +266,21 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide ${currentSlide === 4 ? 'is-active' : ''}`}
             aria-label="Computer-Use Agent Simulator"
+            data-ai-block="true"
+            data-block-id="slide-computer-use"
+            data-block-name="Computer-Use Agent"
+            data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-3xl fade-1">
-              <div className="text-xs font-bold tracking-wider uppercase text-solar-red mb-1">
-                App 04 · Computer-Use Agent
+            <div className="text-center mb-2.5 max-w-4xl fade-1">
+              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
+                <span>Computer-Use Agent</span>
               </div>
-              <h2 className="m-0 text-lg sm:text-2xl font-bold tracking-tight text-bea-text-strong leading-snug">
-                Automates browser QA and release walkthrough videos on demand — catching UI defects
-                early with zero manual clicking.
+              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
+                The Employee of the Employee — autonomously operates any legacy web UI by vision to catch bugs and record release demos.
               </h2>
+              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
+                Zero brittle CSS selectors: executes smooth mouse/keyboard actions and delivers 6-frame contact sheets.
+              </p>
             </div>
             <ComputerUseSlide />
           </section>
@@ -256,14 +289,18 @@ export const KeynoteDeck = () => {
           <section
             className={`keynote-slide keynote-slide-top ${currentSlide === 5 ? 'is-active' : ''}`}
             aria-label="Contact and Links"
+            data-ai-block="true"
+            data-block-id="slide-contact"
+            data-block-name="Contact and Links"
+            data-file-path="src/components/KeynoteDeck.tsx"
           >
             <div className="text-center mb-4 max-w-3xl fade-1">
-              <div className="text-xs font-bold tracking-wider uppercase text-solar-red mb-1">
+              <div className="text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
                 What&apos;s Next
               </div>
               <h2
                 id="contact-heading"
-                className="m-0 text-xl sm:text-3xl font-bold tracking-tight text-bea-text-strong leading-snug"
+                className="m-0 text-xl sm:text-3xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug"
               >
                 Bring this engineering velocity to your AI &amp; internal platforms team.
               </h2>
@@ -305,20 +342,6 @@ export const KeynoteDeck = () => {
           </section>
         </div>
       </div>
-
-      <nav className="keynote-dock" aria-label="Slide navigation">
-        {SLIDES.map((s) => (
-          <button
-            key={s.key}
-            type="button"
-            onClick={() => goToSlide(s.index)}
-            aria-current={currentSlide === s.index ? 'step' : undefined}
-            className={`keynote-dock-btn ${currentSlide === s.index ? 'is-current' : ''}`}
-          >
-            <span>{s.dockLabel}</span>
-          </button>
-        ))}
-      </nav>
     </div>
   );
 };
