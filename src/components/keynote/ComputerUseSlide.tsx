@@ -406,7 +406,7 @@ export const ComputerUseSlide = () => {
     >
       <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.92fr_1.08fr]">
         {/* Left: CUA Agent Workbench */}
-        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0">
+        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-[220px] max-h-[270px] md:min-h-0 md:max-h-none">
           <div
             ref={chatStreamRef}
             className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5"
@@ -598,7 +598,7 @@ export const ComputerUseSlide = () => {
         </div>
 
         {/* Right: Virtual Browser Screen */}
-        <div className="px-3.5 py-3 flex flex-col gap-2 min-h-0 bg-[var(--ag-card)]">
+        <div className="px-3.5 py-3 flex flex-col gap-2 min-h-[285px] md:min-h-0 bg-[var(--ag-card)]">
           <div className="flex items-center justify-between text-xs text-[var(--ag-text-muted)]">
             <span className="font-semibold text-[var(--ag-text-strong)]">
               Virtual Browser Screen (1280x800)
@@ -633,11 +633,13 @@ export const ComputerUseSlide = () => {
             data-file-path="src/components/keynote/ComputerUseSlide.tsx"
             className="relative flex-1 rounded-xl border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] p-3.5 flex flex-col justify-between gap-2 overflow-hidden"
           >
-            <div className="flex items-center justify-between gap-2">
-              <strong className="text-xs sm:text-sm text-[var(--ag-text-strong)]">
+            <div className="flex items-center justify-between gap-2 min-w-0">
+              <strong className="text-xs sm:text-sm text-[var(--ag-text-strong)] truncate">
                 {sc.title}
               </strong>
-              <span className="text-xs font-mono text-[var(--ag-text-muted)]">{sc.url}</span>
+              <span className="text-xs font-mono text-[var(--ag-text-muted)] truncate shrink-0 max-w-[45%]">
+                {sc.url}
+              </span>
             </div>
 
             <div

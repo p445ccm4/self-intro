@@ -36,6 +36,7 @@ export const KeynoteDeck = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const visitedRef = useRef<Set<number>>(new Set([0]));
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
 
   const goToSlide = useCallback((nextIndex: number) => {
     const clamped = Math.max(0, Math.min(SLIDES.length - 1, nextIndex));
@@ -50,6 +51,14 @@ export const KeynoteDeck = () => {
       trackEvent('interaction', 'keynote_slide_view', { target: meta.key });
     }
   }, []);
+
+  useEffect(() => {
+    navBtnRefs.current[currentSlide]?.scrollIntoView?.({
+      block: 'nearest',
+      inline: 'center',
+      behavior: 'smooth',
+    });
+  }, [currentSlide]);
 
   useEffect(() => {
     trackEvent('section_view', 'hero');
@@ -108,6 +117,9 @@ export const KeynoteDeck = () => {
           {SLIDES.map((s) => (
             <button
               key={s.key}
+              ref={(el) => {
+                navBtnRefs.current[s.index] = el;
+              }}
               type="button"
               onClick={() => goToSlide(s.index)}
               aria-current={currentSlide === s.index ? 'step' : undefined}
@@ -170,7 +182,7 @@ export const KeynoteDeck = () => {
             data-block-name="Keynote Intro"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="max-w-4xl text-center flex flex-col items-center gap-5 px-2">
+            <div className="my-auto max-w-4xl text-center flex flex-col items-center gap-5 px-2">
               <div className="fade-1 text-xs sm:text-sm font-semibold tracking-[0.16em] uppercase text-[var(--kn-text-muted)]">
                 Chan Chun Ming, Michael
               </div>
@@ -350,6 +362,32 @@ export const KeynoteDeck = () => {
             </div>
           </section>
         </div>
+      </div>
+
+      <div className="keynote-mobile-bar" role="navigation" aria-label="Mobile slide navigation">
+        <button
+          type="button"
+          disabled={currentSlide === 0}
+          onClick={() => goToSlide(currentSlide - 1)}
+          aria-label="Mobile previous slide"
+          className="btn btn-sm btn-ghost"
+        >
+          <ChevronLeft className="size-3.5 shrink-0" aria-hidden="true" />
+          <span>Prev</span>
+        </button>
+        <span className="truncate text-xs font-semibold text-[var(--kn-text-strong)] tabular-nums">
+          {currentSlide + 1} / {SLIDES.length} · {SLIDES[currentSlide].navLabel}
+        </span>
+        <button
+          type="button"
+          disabled={currentSlide === SLIDES.length - 1}
+          onClick={() => goToSlide(currentSlide + 1)}
+          aria-label="Mobile next slide"
+          className="btn btn-sm btn-ghost"
+        >
+          <span>Next</span>
+          <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+        </button>
       </div>
     </div>
   );

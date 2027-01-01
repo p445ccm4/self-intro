@@ -823,7 +823,7 @@ export const WorkbenchSlide = () => {
       <div className="flex-1 min-h-0 flex flex-col bg-[var(--ag-canvas)]">
         <div
           ref={streamRef}
-          className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5"
+          className="flex-1 min-h-[250px] max-h-[50dvh] md:min-h-0 md:max-h-none overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5"
         >
           {phase === 'idle' ? (
             <div className="ag-animate-msg-enter m-auto max-w-lg text-center space-y-2 px-2">

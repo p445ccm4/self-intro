@@ -548,15 +548,15 @@ export const AskAskSlide = () => {
         </div>
 
         {/* Right: Developer Regression Suite */}
-        <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2.5 bg-[var(--ag-canvas)]">
-          <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col min-h-[280px] md:min-h-0 px-3.5 py-3 gap-2.5 bg-[var(--ag-canvas)]">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--ag-text-strong)]">
               Developer Regression Suite
             </span>
 
             <div className="flex items-center gap-2 shrink-0">
               {phase === 4 && (
-                <div className="guide-pointer-tip guide-focus hidden sm:inline-flex">
+                <div className="guide-pointer-tip guide-focus inline-flex">
                   <span>Run 5x eval</span>
                   <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                 </div>

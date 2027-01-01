@@ -344,7 +344,7 @@ export const StudioSlide = () => {
     >
       <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.84fr_1.16fr]">
         {/* Left: Agent Workbench Panel */}
-        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0">
+        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0 max-h-[220px] md:max-h-none">
           <div className="px-3 py-2 border-b border-[var(--ag-border)] bg-[var(--ag-card)] flex items-center justify-between text-xs font-semibold text-[var(--ag-text-muted)]">
             <span className="inline-flex items-center gap-1.5 text-[var(--ag-text-strong)]">
               <Sparkles className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
@@ -474,7 +474,7 @@ export const StudioSlide = () => {
         </div>
 
         {/* Right: Authentic Preview Stage Mat + Browser Window */}
-        <div className="preview-stage-mat min-h-0 relative">
+        <div className="preview-stage-mat min-h-[360px] md:min-h-0 relative">
           <div className={`preview-browser-window relative ${isVisualEditActive ? 'is-editing' : ''}`}>
             <div className="preview-browser-chrome">
               <div className="flex items-center gap-2 min-w-0">
@@ -736,13 +736,13 @@ export const StudioSlide = () => {
             </div>
 
             {step === 2 && (
-              <div className="ag-animate-msg-enter absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+              <div className="ag-animate-msg-enter absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
                   <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
-                  <div className="guide-pointer-tip hidden sm:inline-flex">
+                <div className="flex items-center justify-end gap-2 shrink-0 self-end sm:self-auto">
+                  <div className="guide-pointer-tip inline-flex">
                     <span>Click Apply</span>
                     <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
                   </div>

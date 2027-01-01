@@ -85,6 +85,32 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
   });
 
+  it('supports thumb-friendly mobile bottom navigation bar controls alongside desktop slide controls', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const mobilePrev = screen.getByRole('button', { name: 'Mobile previous slide' });
+    const mobileNext = screen.getByRole('button', { name: 'Mobile next slide' });
+
+    expect(mobilePrev).toBeDisabled();
+    expect(mobileNext).not.toBeDisabled();
+    expect(screen.getByText('1 / 6 · Intro')).toBeInTheDocument();
+
+    fireEvent.click(mobileNext);
+    expect(screen.getByText('2 / 6 · 1. Enterprise Coding Agent')).toBeInTheDocument();
+    expect(mobilePrev).not.toBeDisabled();
+    expect(document.querySelector('[data-block-id="slide-coding-agent"]')).toHaveClass('is-active');
+
+    fireEvent.click(mobilePrev);
+    expect(screen.getByText('1 / 6 · Intro')).toBeInTheDocument();
+    expect(mobilePrev).toBeDisabled();
+  });
+
   it('runs Enterprise Coding Agent 12+ randomized tools trace, ThinkingDrawer, Approval Gate, and final summary', () => {
     vi.useFakeTimers();
 
