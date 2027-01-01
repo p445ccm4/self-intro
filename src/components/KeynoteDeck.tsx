@@ -45,10 +45,15 @@ export const KeynoteDeck = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [dragOffsetX, setDragOffsetX] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [peekSlideIndex, setPeekSlideIndex] = useState<number | null>(null);
+  const [activeOpacity, setActiveOpacity] = useState(1);
+  const [peekOffsetX, setPeekOffsetX] = useState('85%');
+  const [peekOpacity, setPeekOpacity] = useState(0);
 
   const visitedRef = useRef<Set<number>>(new Set([0]));
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
   const swipeAxisRef = useRef<'none' | 'horizontal' | 'vertical'>('none');
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const topNavRef = useRef<HTMLElement | null>(null);
   const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
   const slideRefs = useRef<(HTMLElement | null)[]>([]);
@@ -111,18 +116,34 @@ export const KeynoteDeck = () => {
     swipeAxisRef.current = 'none';
     setIsDragging(false);
     setDragOffsetX(0);
+    setPeekSlideIndex(null);
+    setActiveOpacity(1);
+    setPeekOffsetX('85%');
+    setPeekOpacity(0);
   }, []);
 
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length > 1) {
+      resetDrag();
+      return;
+    }
     const touch = e.touches[0];
     if (!touch) return;
     touchStartRef.current = { x: touch.clientX, y: touch.clientY };
     swipeAxisRef.current = 'none';
     setDragOffsetX(0);
     setIsDragging(false);
+    setPeekSlideIndex(null);
+    setActiveOpacity(1);
+    setPeekOffsetX('85%');
+    setPeekOpacity(0);
   };
 
   const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    if (e.touches.length > 1) {
+      resetDrag();
+      return;
+    }
     const start = touchStartRef.current;
     const touch = e.touches[0];
     if (!start || !touch) return;
@@ -142,12 +163,32 @@ export const KeynoteDeck = () => {
 
     if (swipeAxisRef.current !== 'horizontal') return;
 
+    const vw = viewportRef.current?.clientWidth || 390;
     const atStartEdge = currentSlide === 0 && dx > 0;
     const atEndEdge = currentSlide === SLIDES.length - 1 && dx < 0;
     const raw = atStartEdge || atEndEdge ? dx * 0.25 : dx;
-    const clamped = Math.max(-140, Math.min(140, raw));
+    const offsetX = Math.max(-vw, Math.min(vw, raw));
+
+    const candidatePeek = dx < 0 ? currentSlide + 1 : dx > 0 ? currentSlide - 1 : -1;
+    const nextPeekIndex =
+      candidatePeek >= 0 && candidatePeek < SLIDES.length ? candidatePeek : null;
+
+    const progress = Math.min(1, Math.abs(offsetX) / vw);
+    const nextActiveOpacity =
+      nextPeekIndex !== null
+        ? Number(Math.max(0.15, 1 - progress * 0.85).toFixed(3))
+        : Number(Math.max(0.65, 1 - progress * 0.35).toFixed(3));
+    const nextPeekOpacity =
+      nextPeekIndex !== null ? Number(Math.min(1, progress * 1.15).toFixed(3)) : 0;
+    const peekSign = dx < 0 ? 1 : -1;
+    const nextPeekOffsetPx = `${Math.round(peekSign * vw * 0.85 * (1 - progress))}px`;
+
     setIsDragging(true);
-    setDragOffsetX(clamped);
+    setDragOffsetX(offsetX);
+    setPeekSlideIndex(nextPeekIndex);
+    setActiveOpacity(nextActiveOpacity);
+    setPeekOffsetX(nextPeekOffsetPx);
+    setPeekOpacity(nextPeekOpacity);
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
@@ -165,15 +206,19 @@ export const KeynoteDeck = () => {
     }
   };
 
-  const slideClass = (index: number, extra?: string) =>
-    [
+  const slideClass = (index: number, extra?: string) => {
+    const isActiveDrag = isDragging && currentSlide === index;
+    const isPeekDrag = isDragging && peekSlideIndex === index;
+    return [
       'keynote-slide',
       extra,
       getSlidePositionClass(index, currentSlide),
-      isDragging && currentSlide === index ? 'is-dragging' : '',
+      isPeekDrag ? 'is-peeking' : '',
+      isActiveDrag || isPeekDrag ? 'is-dragging' : '',
     ]
       .filter(Boolean)
       .join(' ');
+  };
 
   return (
     <div className="keynote-deck">
@@ -247,8 +292,16 @@ export const KeynoteDeck = () => {
       </button>
 
       <div
+        ref={viewportRef}
         className="keynote-viewport"
-        style={{ '--kn-drag-x': `${dragOffsetX}px` } as CSSProperties}
+        style={
+          {
+            '--kn-drag-x': `${dragOffsetX}px`,
+            '--kn-active-opacity': `${activeOpacity}`,
+            '--kn-peek-x': peekOffsetX,
+            '--kn-peek-opacity': `${peekOpacity}`,
+          } as CSSProperties
+        }
         onTouchStart={handleTouchStart}
         onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}

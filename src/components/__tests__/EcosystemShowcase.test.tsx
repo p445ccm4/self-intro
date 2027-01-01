@@ -6,6 +6,7 @@ import { JourneyPage } from '../../pages/JourneyPage';
 import { ContactForm } from '../ContactForm';
 import { AdminPage } from '../../pages/AdminPage';
 import { ThemeProvider } from '../../utils/theme';
+import { installZoomLock } from '../../utils/zoomLock';
 
 describe('Apple Keynote Showcase Integration', () => {
   beforeEach(() => {
@@ -165,6 +166,86 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Mobile previous slide' }));
     expect(slide0).toHaveClass('is-active');
     expect(slide0.scrollTop).toBe(0);
+  });
+
+  it('tracks unclamped horizontal swipe (>140px) with .is-peeking neighbor slide and resets cleanly on touchEnd', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const slide0 = document.querySelector('[data-block-id="hero-opener"]') as HTMLElement;
+    const slide1 = document.querySelector('[data-block-id="slide-coding-agent"]') as HTMLElement;
+    const slide2 = document.querySelector('[data-block-id="slide-app-studio"]') as HTMLElement;
+    const viewport = document.querySelector('.keynote-viewport') as HTMLElement;
+
+    // Swipe past 140px (-180px) without clamping
+    fireEvent.touchStart(viewport, { touches: [{ clientX: 300, clientY: 120 }] });
+    fireEvent.touchMove(viewport, { touches: [{ clientX: 120, clientY: 124 }] });
+
+    expect(slide0).toHaveClass('is-active', 'is-dragging');
+    expect(slide1).toHaveClass('is-after', 'is-peeking', 'is-dragging');
+    expect(slide2).not.toHaveClass('is-peeking');
+    expect(viewport.style.getPropertyValue('--kn-drag-x')).toBe('-180px');
+    expect(Number(viewport.style.getPropertyValue('--kn-peek-opacity'))).toBeGreaterThan(0);
+    expect(Number(viewport.style.getPropertyValue('--kn-active-opacity'))).toBeLessThan(1);
+    expect(viewport.style.getPropertyValue('--kn-peek-x')).toMatch(/^-?\d+px$/);
+
+    fireEvent.touchEnd(viewport, { changedTouches: [{ clientX: 120, clientY: 124 }] });
+
+    expect(slide0).not.toHaveClass('is-dragging');
+    expect(slide1).not.toHaveClass('is-peeking');
+    expect(slide1).not.toHaveClass('is-dragging');
+    expect(slide0).toHaveClass('is-before');
+    expect(slide1).toHaveClass('is-active');
+    expect(viewport.style.getPropertyValue('--kn-drag-x')).toBe('0px');
+    expect(viewport.style.getPropertyValue('--kn-active-opacity')).toBe('1');
+    expect(viewport.style.getPropertyValue('--kn-peek-opacity')).toBe('0');
+  });
+
+  it('installZoomLock prevents multi-touch touchmove and gesturestart without blocking single-finger swipe', () => {
+    const cleanup = installZoomLock(document);
+    try {
+      const pinchEvent = new Event('touchmove', { cancelable: true });
+      Object.defineProperty(pinchEvent, 'touches', {
+        value: [
+          { clientX: 100, clientY: 100 },
+          { clientX: 180, clientY: 180 },
+        ],
+      });
+      document.dispatchEvent(pinchEvent);
+      expect(pinchEvent.defaultPrevented).toBe(true);
+
+      const gestureStartEvent = new Event('gesturestart', { cancelable: true });
+      document.dispatchEvent(gestureStartEvent);
+      expect(gestureStartEvent.defaultPrevented).toBe(true);
+
+      const gestureChangeEvent = new Event('gesturechange', { cancelable: true });
+      document.dispatchEvent(gestureChangeEvent);
+      expect(gestureChangeEvent.defaultPrevented).toBe(true);
+
+      const singleTouchEvent = new Event('touchmove', { cancelable: true });
+      Object.defineProperty(singleTouchEvent, 'touches', {
+        value: [{ clientX: 100, clientY: 100 }],
+      });
+      document.dispatchEvent(singleTouchEvent);
+      expect(singleTouchEvent.defaultPrevented).toBe(false);
+    } finally {
+      cleanup();
+    }
+
+    const afterCleanupPinch = new Event('touchmove', { cancelable: true });
+    Object.defineProperty(afterCleanupPinch, 'touches', {
+      value: [
+        { clientX: 100, clientY: 100 },
+        { clientX: 180, clientY: 180 },
+      ],
+    });
+    document.dispatchEvent(afterCleanupPinch);
+    expect(afterCleanupPinch.defaultPrevented).toBe(false);
   });
 
   it('collapses mobile prev/next to icon-only and sets aria-label + title on mobile bar buttons and top-bar utility links', () => {
