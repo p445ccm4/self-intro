@@ -1,81 +1,125 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowRight,
   CheckCircle2,
+  ChevronRight,
+  Crop,
+  FileCode2,
   Loader2,
+  MousePointerClick,
   Pencil,
   RotateCcw,
+  Search,
+  Sparkles,
+  Wrench,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
 import { trackEvent } from '../../services/telemetry';
 
-type StudioMissionId = 'click_kpi' | 'crop_table' | 'add_banner';
+type StudioMissionId = 'click_kpi' | 'crop_table';
+type PatchStepStatus = 'running' | 'done';
+type PatchStepAnim = 'enter' | 'done';
 
 interface StudioMissionSpec {
   id: StudioMissionId;
-  tabLabel: string;
-  gestureHint: string;
+  toggleLabel: string;
   targetTag: string;
+  blockLabel: string;
   desc: string;
+  guideHint: string;
+}
+
+interface PatchStepSpec {
+  id: string;
+  tool: string;
+  label: string;
+  statusText: string;
+}
+
+interface PatchStepState extends PatchStepSpec {
+  status: PatchStepStatus;
+  anim?: PatchStepAnim;
+}
+
+interface RectBox {
+  left: number;
+  top: number;
+  width: number;
+  height: number;
 }
 
 const MISSIONS: Record<StudioMissionId, StudioMissionSpec> = {
   click_kpi: {
     id: 'click_kpi',
-    tabLabel: '1. Click KPI Block',
-    gestureHint: 'Step 2: Click ONLY the glowing KPI Metrics block',
+    toggleLabel: 'Try Drag-Crop Demo',
     targetTag: '@block:kpi-metrics',
-    desc: 'Highlight SLA breaches in amber & show breach indicator',
+    blockLabel: 'KPI Metrics',
+    desc: 'Highlight SLA breaches in amber & show near-cutoff count',
+    guideHint: 'Click KPI block',
   },
   crop_table: {
     id: 'crop_table',
-    tabLabel: '2. Drag to Crop Table',
-    gestureHint: 'Step 2: Drag across the glowing Requests Table to crop',
+    toggleLabel: 'Switch to Block Click',
     targetTag: '@area:preview-crop.png',
+    blockLabel: 'Selected Area (1)',
     desc: 'Add Search input + Q4 Status Filter to Submissions Table',
-  },
-  add_banner: {
-    id: 'add_banner',
-    tabLabel: '3. Add SLA Banner',
-    gestureHint: 'Step 2: Click the glowing "+ Add SLA Alert Banner" slot',
-    targetTag: '@space:below-table',
-    desc: 'Insert SLA Escalation Alert Banner component',
+    guideHint: 'Drag across table',
   },
 };
 
-const MISSION_ORDER: StudioMissionId[] = ['click_kpi', 'crop_table', 'add_banner'];
-
-const AGENT_PATCH_STEPS = [
-  '1. Inspecting app screen & DOM anchor',
-  '2. Reading app/web/src/app/dashboard/page.tsx',
-  '3. Resolving layout tokens & table schema',
-  '4. Applying TSX patch (+14 / -3 lines)',
-  '5. Running tsc --noEmit (0 errors)',
-  '6. Completing live DOM morph',
+const PATCH_STEPS: PatchStepSpec[] = [
+  {
+    id: 'inspect-dom',
+    tool: 'inspect_dom',
+    label: 'Resolving DOM block anchor & source file',
+    statusText: 'matched',
+  },
+  {
+    id: 'view-page',
+    tool: 'view_file',
+    label: 'Reading app/web/src/app/dashboard/page.tsx',
+    statusText: '118 lines',
+  },
+  {
+    id: 'resolve-schema',
+    tool: 'analyze_tokens',
+    label: 'Checking layout tokens & table schema',
+    statusText: 'ready',
+  },
+  {
+    id: 'edit-tsx',
+    tool: 'edit_file',
+    label: 'Applying TSX patch (+14 / -3 lines)',
+    statusText: '+14 / -3',
+  },
+  {
+    id: 'typecheck',
+    tool: 'run_command',
+    label: 'Running tsc --noEmit (0 errors)',
+    statusText: '0 errors',
+  },
+  {
+    id: 'dom-morph',
+    tool: 'sync_preview',
+    label: 'Completing live preview DOM morph',
+    statusText: 'synced',
+  },
 ];
 
 export const StudioSlide = () => {
   const [mission, setMission] = useState<StudioMissionId>('click_kpi');
   const [step, setStep] = useState<0 | 1 | 2 | 3 | 4>(0);
   const [turnStatus, setTurnStatus] = useState<'Waiting' | 'Updating...' | 'Synced'>('Waiting');
-  const [coachVisible, setCoachVisible] = useState(true);
-  const [coachText, setCoachText] = useState('Step 1: Click "Visual Edit" on the toolbar');
 
   const [kpiUpdated, setKpiUpdated] = useState(false);
   const [tableUpdated, setTableUpdated] = useState(false);
-  const [bannerAdded, setBannerAdded] = useState(false);
-  const [morphBlock, setMorphBlock] = useState<string | null>(null);
-  const [updatingBlock, setUpdatingBlock] = useState<string | null>(null);
+  const [morphBlock, setMorphBlock] = useState<StudioMissionId | null>(null);
+  const [updatingBlock, setUpdatingBlock] = useState<StudioMissionId | null>(null);
 
   const [chatUserMention, setChatUserMention] = useState<{ tag: string; desc: string } | null>(null);
-  const [chatSteps, setChatSteps] = useState<string[]>([]);
-
-  const [cropRect, setCropRect] = useState<{
-    left: number;
-    top: number;
-    width: number;
-    height: number;
-  } | null>(null);
+  const [patchSteps, setPatchSteps] = useState<PatchStepState[]>([]);
+  const [cropRect, setCropRect] = useState<RectBox | null>(null);
 
   const previewRef = useRef<HTMLDivElement | null>(null);
   const tableRef = useRef<HTMLDivElement | null>(null);
@@ -89,27 +133,34 @@ export const StudioSlide = () => {
     timersRef.current = [];
   }, []);
 
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
+  }, []);
+
   useEffect(() => clearTimers, [clearTimers]);
 
   useEffect(() => {
     if (chatLogRef.current) {
       chatLogRef.current.scrollTop = chatLogRef.current.scrollHeight;
     }
-  }, [chatSteps, chatUserMention]);
+  }, [patchSteps, chatUserMention, step]);
 
   const resetMission = useCallback(
-    (nextMission: StudioMissionId) => {
+    (nextMission: StudioMissionId, resetUpdatedState = false) => {
       clearTimers();
       setMission(nextMission);
       setStep(0);
       setTurnStatus('Waiting');
-      setCoachVisible(true);
-      setCoachText('Step 1: Click "Visual Edit" on the toolbar');
       setUpdatingBlock(null);
       setMorphBlock(null);
       setCropRect(null);
       setChatUserMention(null);
-      setChatSteps([]);
+      setPatchSteps([]);
+      if (resetUpdatedState) {
+        if (nextMission === 'click_kpi') setKpiUpdated(false);
+        if (nextMission === 'crop_table') setTableUpdated(false);
+      }
     },
     [clearTimers],
   );
@@ -117,14 +168,24 @@ export const StudioSlide = () => {
   const spec = MISSIONS[mission];
 
   const handleToggleVisualEdit = () => {
-    if (step !== 0) return;
-    setStep(1);
-    setCoachText(spec.gestureHint);
+    if (step === 3) return;
+    if (step === 0) {
+      setStep(1);
+      return;
+    }
+    if (step === 1 || step === 2) {
+      setStep(0);
+      setCropRect(null);
+      return;
+    }
+    if (step === 4) {
+      setStep(1);
+      setCropRect(null);
+    }
   };
 
   const selectTargetForMission = useCallback(() => {
     setStep(2);
-    setCoachText('Step 3: Click "Apply Edit"');
   }, []);
 
   const handleBlockClick = (targetMission: StudioMissionId) => {
@@ -164,8 +225,6 @@ export const StudioSlide = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
       if (!dragged) return;
-      const clearId = window.setTimeout(() => setCropRect(null), 450);
-      timersRef.current.push(clearId);
       selectTargetForMission();
     };
 
@@ -175,155 +234,277 @@ export const StudioSlide = () => {
 
   const handleApplyEdit = () => {
     if (step !== 2) return;
+    clearTimers();
     setStep(3);
-    setCoachVisible(false);
+    setCropRect(null);
     setTurnStatus('Updating...');
     setUpdatingBlock(mission);
     setChatUserMention({ tag: spec.targetTag, desc: spec.desc });
-    setChatSteps([]);
+    setPatchSteps([]);
     trackEvent('interaction', 'studio_apply_visual_edit', { target: mission });
 
-    AGENT_PATCH_STEPS.forEach((txt, idx) => {
-      const tid = window.setTimeout(() => {
-        setChatSteps((prev) => [...prev, txt]);
-        if (idx === AGENT_PATCH_STEPS.length - 1) {
-          setUpdatingBlock(null);
-          if (mission === 'click_kpi') setKpiUpdated(true);
-          if (mission === 'crop_table') setTableUpdated(true);
-          if (mission === 'add_banner') setBannerAdded(true);
-          setStep(4);
-          setTurnStatus('Synced');
-          setMorphBlock(mission);
-          trackEvent('interaction', 'studio_mission_complete', { target: mission });
-          const clearMorph = window.setTimeout(() => setMorphBlock(null), 1000);
-          timersRef.current.push(clearMorph);
-        }
-      }, 210 * (idx + 1));
-      timersRef.current.push(tid);
-    });
+    let index = 0;
+
+    const runNext = () => {
+      if (index >= PATCH_STEPS.length) {
+        setUpdatingBlock(null);
+        if (mission === 'click_kpi') setKpiUpdated(true);
+        if (mission === 'crop_table') setTableUpdated(true);
+        setStep(4);
+        setTurnStatus('Synced');
+        setMorphBlock(mission);
+        trackEvent('interaction', 'studio_mission_complete', { target: mission });
+        schedule(() => setMorphBlock(null), 1000);
+        return;
+      }
+
+      const current = PATCH_STEPS[index];
+      index += 1;
+      const jitterMs = 360 + Math.floor(Math.random() * 321);
+
+      setPatchSteps((prev) => [...prev, { ...current, status: 'running', anim: 'enter' }]);
+
+      schedule(() => {
+        setPatchSteps((prev) =>
+          prev.map((s) => (s.id === current.id ? { ...s, status: 'done', anim: 'done' } : s)),
+        );
+        schedule(() => {
+          setPatchSteps((prev) =>
+            prev.map((s) => (s.id === current.id ? { ...s, anim: undefined } : s)),
+          );
+        }, 720);
+        schedule(runNext, 55);
+      }, jitterMs);
+    };
+
+    schedule(runNext, 70);
   };
 
   const isTarget = (m: StudioMissionId) => step === 1 && mission === m;
   const isDimmed = (m?: StudioMissionId) => step === 1 && mission !== m;
+  const isVisualEditActive = step === 1 || step === 2;
 
   return (
     <BrowserWindow
       url="https://studio.internal.app/apps/policy-tracker"
       usageNote="2 non-tech colleagues shipping apps"
+      headerActions={
+        <>
+          <button
+            type="button"
+            disabled={step === 3}
+            onClick={() =>
+              resetMission(mission === 'click_kpi' ? 'crop_table' : 'click_kpi', false)
+            }
+            className="chrome-btn"
+          >
+            {mission === 'click_kpi' ? (
+              <Crop className="size-3.5 shrink-0" aria-hidden="true" />
+            ) : (
+              <MousePointerClick className="size-3.5 shrink-0" aria-hidden="true" />
+            )}
+            <span>{spec.toggleLabel}</span>
+          </button>
+          {step > 0 && (
+            <button
+              type="button"
+              onClick={() => resetMission(mission, true)}
+              className="chrome-btn"
+              aria-label="Replay Studio mission"
+            >
+              <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Replay</span>
+            </button>
+          )}
+        </>
+      }
       blockId="app-studio"
-      blockName="WebApp Studio"
+      blockName="No-Code AI App Studio"
       filePath="src/components/keynote/StudioSlide.tsx"
     >
-      <div className="flex-1 min-h-0 flex flex-col">
-        <div className="mission-bar">
-          <div className="keynote-tabs" role="tablist" aria-label="Studio visual edit missions">
-            {MISSION_ORDER.map((id) => (
-              <button
-                key={id}
-                type="button"
-                role="tab"
-                aria-selected={mission === id}
-                disabled={step === 3}
-                onClick={() => resetMission(id)}
-                className="keynote-tab"
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.84fr_1.16fr]">
+        {/* Left: Agent Workbench Panel */}
+        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0">
+          <div className="px-3 py-2 border-b border-[var(--ag-border)] bg-[var(--ag-card)] flex items-center justify-between text-xs font-semibold text-[var(--ag-text-muted)]">
+            <span className="inline-flex items-center gap-1.5 text-[var(--ag-text-strong)]">
+              <Sparkles className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
+              <span>Builder Agent</span>
+            </span>
+            <span className="inline-flex items-center gap-1.5 leading-none">
+              {turnStatus === 'Updating...' && (
+                <Loader2
+                  className="size-3.5 shrink-0 animate-spin text-[var(--ag-vibrant-orange)]"
+                  aria-hidden="true"
+                />
+              )}
+              {turnStatus === 'Synced' && (
+                <CheckCircle2
+                  className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
+                  aria-hidden="true"
+                />
+              )}
+              <span
+                className={
+                  turnStatus === 'Synced'
+                    ? 'text-[var(--ag-emerald)] font-bold'
+                    : turnStatus === 'Updating...'
+                      ? 'text-[var(--ag-vibrant-orange)] font-bold'
+                      : ''
+                }
               >
-                <span>{MISSIONS[id].tabLabel}</span>
-              </button>
-            ))}
+                {turnStatus}
+              </span>
+            </span>
           </div>
 
-          <div className="flex items-center gap-2">
-            {coachVisible && (
-              <span className="coach-cue">
-                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{coachText}</span>
-              </span>
+          <div
+            ref={chatLogRef}
+            className="flex-1 overflow-y-auto p-3 flex flex-col gap-2.5 text-xs leading-relaxed"
+          >
+            <div className="ag-turn-card text-[var(--ag-text)]">
+              <strong className="text-[var(--ag-text-strong)]">App Builder:</strong> Toggle{' '}
+              <strong className="text-[var(--ag-text-strong)]">Visual Edit</strong> on the live
+              preview to{' '}
+              {mission === 'click_kpi'
+                ? 'click the KPI Metrics block'
+                : 'drag-crop across the Submissions Table'}{' '}
+              and patch the app in plain English.
+            </div>
+
+            {chatUserMention && (
+              <div className="ag-animate-msg-enter self-end max-w-[92%] rounded-[10px] rounded-br-[3px] border border-[var(--ag-border)] bg-[var(--ag-card)] px-2.5 py-2 text-[var(--ag-text-strong)] shadow-xs">
+                <span className="ag-sent-chip">{chatUserMention.tag}</span>
+                <span>{chatUserMention.desc}</span>
+              </div>
             )}
-            {step === 4 && (
-              <button
-                type="button"
-                onClick={() => resetMission(mission)}
-                className="btn btn-sm btn-secondary btn-icon"
-                aria-label="Replay Studio mission"
-                title="Replay Studio mission"
+
+            {patchSteps.length > 0 && (
+              <div
+                className={`ag-turn-card ag-animate-msg-enter space-y-1.5 ${
+                  step === 3 ? 'ag-streaming-card' : ''
+                } ${step === 4 ? 'ag-animate-card-sweep' : ''}`}
               >
-                <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              </button>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-semibold text-[var(--ag-text-muted)] pb-0.5">
+                  <span className="inline-flex items-center gap-1.5 text-[var(--ag-text-strong)]">
+                    <Wrench className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
+                    <span>
+                      {step === 3
+                        ? 'Patching preview workspace...'
+                        : `Applied ${patchSteps.length} actions`}
+                    </span>
+                  </span>
+                  <span className="font-mono text-[var(--ag-teal)]">{spec.targetTag}</span>
+                </div>
+
+                {patchSteps.map((st) => {
+                  const animCls =
+                    st.anim === 'enter'
+                      ? 'ag-animate-step-enter'
+                      : st.anim === 'done'
+                        ? 'ag-animate-step-done'
+                        : '';
+                  return (
+                    <div
+                      key={st.id}
+                      className={`ag-step-row flex items-center justify-between gap-2 ${animCls}`}
+                    >
+                      <span className="flex min-w-0 items-center gap-1.5">
+                        {st.status === 'running' ? (
+                          <Loader2
+                            className="size-3.5 shrink-0 animate-spin text-[var(--ag-vibrant-orange)]"
+                            aria-hidden="true"
+                          />
+                        ) : (
+                          <CheckCircle2
+                            className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <FileCode2
+                          className="size-3.5 shrink-0 text-[var(--ag-teal)]"
+                          aria-hidden="true"
+                        />
+                        <span className="truncate text-[var(--ag-text-strong)]">{st.label}</span>
+                      </span>
+                      <span
+                        className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${
+                          st.status === 'running'
+                            ? 'text-[var(--ag-vibrant-orange)]'
+                            : 'text-[var(--ag-emerald)]'
+                        }`}
+                      >
+                        {st.status === 'running' ? 'Running...' : st.statusText}
+                      </span>
+                    </div>
+                  );
+                })}
+
+                {step === 4 && (
+                  <div className="ag-animate-msg-enter rounded-md border border-[var(--ag-emerald)]/45 bg-[var(--ag-emerald)]/10 px-2.5 py-1.5 text-[11px] text-[var(--ag-text-strong)] flex items-center gap-1.5">
+                    <CheckCircle2
+                      className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
+                      aria-hidden="true"
+                    />
+                    <span>Live preview updated — DOM morph verified cleanly.</span>
+                  </div>
+                )}
+              </div>
             )}
           </div>
         </div>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.85fr_1.15fr]">
-          {/* Left: AI Builder Chat */}
-          <div className="border-b md:border-b-0 md:border-r border-bea-border bg-bea-surface-subtle flex flex-col min-h-0">
-            <div className="px-3 py-2 border-b border-bea-border flex items-center justify-between text-xs font-semibold text-bea-text-secondary">
-              <span>AI Builder Chat</span>
-              <span className="inline-flex items-center gap-1.5 leading-none">
-                {turnStatus === 'Updating...' && (
-                  <Loader2 className="size-3.5 shrink-0 animate-spin text-solar-orange" aria-hidden="true" />
-                )}
-                <span>{turnStatus}</span>
-              </span>
-            </div>
-
-            <div
-              ref={chatLogRef}
-              className="flex-1 overflow-y-auto p-3 flex flex-col gap-2 text-xs leading-relaxed"
-            >
-              <div className="px-2.5 py-2 rounded-lg bg-bea-canvas border border-bea-border text-bea-text-primary">
-                <strong>Studio Agent:</strong> Pick a mission tab above and follow the highlighted
-                target on the preview.
+        {/* Right: Authentic Preview Stage Mat + Browser Window */}
+        <div className="preview-stage-mat min-h-0 relative">
+          <div className={`preview-browser-window relative ${isVisualEditActive ? 'is-editing' : ''}`}>
+            <div className="preview-browser-chrome">
+              <div className="flex items-center gap-2 min-w-0">
+                <div className="flex items-center gap-1 shrink-0" aria-hidden="true">
+                  <span className="preview-chrome-dot" />
+                  <span className="preview-chrome-dot" />
+                  <span className="preview-chrome-dot" />
+                </div>
+                <span className="hidden sm:inline truncate font-mono text-[11px] text-[var(--ag-text-muted)]">
+                  /dashboard
+                </span>
               </div>
 
-              {chatUserMention && (
-                <div className="px-2.5 py-2 rounded-lg bg-solar-red/10 border border-solar-red/35 text-bea-text-primary">
-                  <span className="font-mono font-bold text-solar-red mr-1.5">
-                    {chatUserMention.tag}
-                  </span>
-                  <span>{chatUserMention.desc}</span>
-                </div>
-              )}
-
-              {chatSteps.map((txt) => (
-                <div
-                  key={txt}
-                  className="px-2.5 py-1.5 rounded-md bg-bea-canvas border border-bea-border flex items-center justify-between gap-2"
+              <div className="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  disabled={step === 3}
+                  onClick={handleToggleVisualEdit}
+                  className={`chrome-btn ${
+                    isVisualEditActive ? 'is-active' : ''
+                  } ${step === 0 ? 'target-ring' : ''}`}
                 >
-                  <span className="text-bea-text-primary">{txt}</span>
-                  <CheckCircle2
-                    className="size-3.5 shrink-0 text-bea-emerald"
-                    aria-hidden="true"
-                  />
-                </div>
-              ))}
-            </div>
-          </div>
+                  <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>{isVisualEditActive ? 'Done Editing' : 'Visual Edit'}</span>
+                </button>
 
-          {/* Right: Live Preview Stage */}
-          <div className="flex flex-col min-h-0 relative">
-            <div className="px-3 py-2 border-b border-bea-border bg-bea-surface-subtle flex items-center justify-between gap-2">
-              <button
-                type="button"
-                onClick={handleToggleVisualEdit}
-                className={`btn btn-sm ${
-                  step === 0 ? 'btn-secondary target-ring' : 'btn-primary'
-                }`}
-              >
-                <Pencil className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{step >= 1 ? 'Done Editing' : 'Visual Edit'}</span>
-              </button>
+                {step === 0 && (
+                  <div className="guide-pointer-tip">
+                    <ArrowLeft className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Click Visual Edit</span>
+                  </div>
+                )}
 
-              {step >= 1 ? (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-solar-red leading-none">
-                  <span className="size-2 rounded-full bg-solar-red shrink-0" />
-                  <span>EDITING</span>
-                </span>
-              ) : (
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bea-emerald leading-none">
-                  <span className="size-2 rounded-full bg-bea-emerald shrink-0" />
-                  <span>LIVE</span>
-                </span>
-              )}
+                {isVisualEditActive ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ag-primary-red)] leading-none">
+                    <span className="size-2 rounded-full bg-[var(--ag-primary-red)] shrink-0" />
+                    <span>EDITING</span>
+                  </span>
+                ) : step === 3 ? (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ag-vibrant-orange)] leading-none">
+                    <span className="size-2 rounded-full bg-[var(--ag-vibrant-orange)] shrink-0" />
+                    <span>UPDATING</span>
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[var(--ag-emerald)] leading-none">
+                    <span className="size-2 rounded-full bg-[var(--ag-emerald)] shrink-0" />
+                    <span>LIVE</span>
+                  </span>
+                )}
+              </div>
             </div>
 
             <div
@@ -335,7 +516,7 @@ export const StudioSlide = () => {
             >
               {cropRect && (
                 <div
-                  className="absolute border-2 border-dashed border-solar-red bg-solar-red/10 rounded-md pointer-events-none z-10"
+                  className="absolute border-2 border-dashed border-[var(--ag-primary-red)] bg-[var(--ag-primary-red)]/10 rounded-md pointer-events-none z-10"
                   style={{
                     left: cropRect.left,
                     top: cropRect.top,
@@ -346,15 +527,24 @@ export const StudioSlide = () => {
               )}
 
               {/* Header block (non-target) */}
-              <div className={`ai-block-sim ${isDimmed() ? 'is-dimmed' : ''}`}>
+              <div
+                className={`ai-block-sim ${isDimmed() ? 'is-dimmed' : ''}`}
+                data-ai-block="true"
+                data-block-id="policy-header"
+                data-block-name="Policy Header"
+                data-file-path="app/web/src/app/dashboard/page.tsx"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <div className="text-sm font-bold text-bea-text-strong">
+                    <div className="text-sm font-bold text-[var(--ag-text-strong)]">
                       Team Policy &amp; Leave Tracker
                     </div>
-                    <div className="text-xs text-bea-text-secondary">Q4 Compliance Overview</div>
+                    <div className="text-xs text-[var(--ag-text-muted)]">
+                      Q4 Compliance Overview · People Ops
+                    </div>
                   </div>
-                  <span className="inline-flex items-center gap-1 text-xs font-bold text-bea-emerald">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-emerald)]">
+                    <span className="size-1.5 rounded-full bg-[var(--ag-emerald)] shrink-0" />
                     <span>Active</span>
                   </span>
                 </div>
@@ -366,6 +556,10 @@ export const StudioSlide = () => {
                 role="button"
                 tabIndex={isTarget('click_kpi') ? 0 : -1}
                 aria-busy={updatingBlock === 'click_kpi'}
+                data-ai-block="true"
+                data-block-id="kpi-metrics"
+                data-block-name="KPI Metrics"
+                data-file-path="app/web/src/app/dashboard/page.tsx"
                 onClick={() => handleBlockClick('click_kpi')}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -388,23 +582,42 @@ export const StudioSlide = () => {
                     <div className="skeleton skeleton-text w-4/5" aria-hidden="true" />
                   </div>
                 ) : (
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <div className="text-xs text-bea-text-secondary">Open Requests</div>
-                      <div className="text-lg font-bold text-bea-text-strong">24</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-bea-text-secondary">Auto-Cleared</div>
-                      <div className="text-lg font-bold text-bea-emerald">94%</div>
-                    </div>
-                    <div>
-                      <div className="text-xs text-bea-text-secondary">Avg SLA</div>
-                      <div
-                        className={`text-lg font-bold ${
-                          kpiUpdated ? 'text-solar-orange' : 'text-solar-red'
-                        }`}
-                      >
-                        {kpiUpdated ? '1.2h (2 Near SLA)' : '1.2h'}
+                  <div className="space-y-1.5">
+                    {isTarget('click_kpi') && (
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[11px] font-mono font-semibold text-[var(--ag-primary-red)]">
+                          kpi-metrics
+                        </span>
+                        <div className="guide-pointer-tip">
+                          <MousePointerClick className="size-3.5 shrink-0" aria-hidden="true" />
+                          <span>{MISSIONS.click_kpi.guideHint}</span>
+                        </div>
+                      </div>
+                    )}
+                    <div className="grid grid-cols-3 gap-2">
+                      <div>
+                        <div className="text-xs text-[var(--ag-text-muted)]">Open Requests</div>
+                        <div className="text-lg font-bold text-[var(--ag-text-strong)] tabular-nums">
+                          24
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-[var(--ag-text-muted)]">Auto-Cleared</div>
+                        <div className="text-lg font-bold text-[var(--ag-emerald)] tabular-nums">
+                          94%
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-xs text-[var(--ag-text-muted)]">Avg SLA</div>
+                        <div
+                          className={`text-lg font-bold tabular-nums ${
+                            kpiUpdated
+                              ? 'text-[var(--ag-vibrant-orange)]'
+                              : 'text-[var(--ag-primary-red)]'
+                          }`}
+                        >
+                          {kpiUpdated ? '1.2h (2 Near SLA)' : '1.2h'}
+                        </div>
                       </div>
                     </div>
                   </div>
@@ -416,6 +629,10 @@ export const StudioSlide = () => {
                 ref={tableRef}
                 id="studioTableBlock"
                 aria-busy={updatingBlock === 'crop_table'}
+                data-ai-block="true"
+                data-block-id="submissions-table"
+                data-block-name="Submissions Table"
+                data-file-path="app/web/src/app/dashboard/page.tsx"
                 className={`ai-block-sim ${isTarget('crop_table') ? 'target-ring' : ''} ${
                   isDimmed('crop_table') ? 'is-dimmed' : ''
                 } ${step === 2 && mission === 'crop_table' ? 'is-selected' : ''} ${
@@ -431,94 +648,93 @@ export const StudioSlide = () => {
                     <div className="skeleton skeleton-text w-5/6" aria-hidden="true" />
                   </div>
                 ) : (
-                  <>
-                    <div className="flex items-center justify-between gap-2 mb-1">
-                      <span className="text-xs font-bold text-bea-text-strong">
+                  <div className="space-y-1.5">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[var(--ag-text-strong)]">
                         {tableUpdated
                           ? 'Recent Submissions · Search + Q4 Filter'
-                          : 'Recent Submissions (Drag across me in Mission 2)'}
+                          : 'Recent Submissions'}
                       </span>
                       {isTarget('crop_table') && (
-                        <button
-                          type="button"
-                          onClick={selectTargetForMission}
-                          className="sr-only"
-                        >
-                          Select Submissions Table Crop
-                        </button>
+                        <>
+                          <div className="guide-pointer-tip">
+                            <Crop className="size-3.5 shrink-0" aria-hidden="true" />
+                            <span>{MISSIONS.crop_table.guideHint}</span>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={selectTargetForMission}
+                            className="sr-only"
+                          >
+                            Select Submissions Table Crop
+                          </button>
+                        </>
                       )}
                     </div>
-                    <div className="text-xs text-bea-text-secondary flex items-center justify-between">
+
+                    {tableUpdated && (
+                      <div className="flex items-center gap-2 rounded-md border border-[var(--ag-border)] bg-[var(--ag-canvas)] px-2 py-1 text-[11px] text-[var(--ag-text-muted)]">
+                        <Search className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span className="flex-1 truncate">Search requests by ID or policy...</span>
+                        <span className="rounded border border-[var(--ag-border)] bg-[var(--ag-card)] px-1.5 py-0.5 font-semibold text-[var(--ag-text-strong)]">
+                          Q4 · All
+                        </span>
+                      </div>
+                    )}
+
+                    <div className="text-xs text-[var(--ag-text)] flex items-center justify-between">
                       <span>#REQ-108 · Overseas Meal Policy</span>
-                      <span className="text-bea-emerald font-bold">Approved</span>
+                      <span className="text-[var(--ag-emerald)] font-bold">Approved</span>
                     </div>
-                  </>
+                    <div className="text-xs text-[var(--ag-text)] flex items-center justify-between">
+                      <span>#REQ-109 · Annual Leave Carry-Over</span>
+                      <span className="text-[var(--ag-vibrant-orange)] font-bold">Pending</span>
+                    </div>
+                  </div>
                 )}
               </div>
 
-              {/* Mission 3 Inserted Banner */}
-              {bannerAdded && (
-                <div
-                  className={`ai-block-sim border-solar-orange ${
-                    morphBlock === 'add_banner' ? 'morph-success' : ''
-                  }`}
-                >
-                  <strong className="text-xs text-solar-orange">SLA Alert Banner:</strong>{' '}
-                  <span className="text-xs text-bea-text-primary">
-                    2 claims approaching 2h People Ops SLA cutoff.
-                  </span>
-                </div>
-              )}
-
-              {/* Mission 3 Target: Empty Slot */}
+              {/* Footer Preview Slot */}
               <div
                 id="studioAddSlot"
-                role="button"
-                tabIndex={isTarget('add_banner') ? 0 : -1}
-                aria-busy={updatingBlock === 'add_banner'}
-                onClick={() => handleBlockClick('add_banner')}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleBlockClick('add_banner');
-                  }
-                }}
-                className={`ai-block-sim border-dashed text-center ${
-                  isTarget('add_banner') ? 'target-ring cursor-pointer' : ''
-                } ${isDimmed('add_banner') ? 'is-dimmed' : ''} ${
-                  step === 2 && mission === 'add_banner' ? 'is-selected' : ''
+                data-ai-block="true"
+                data-block-id="policy-footer"
+                data-block-name="Policy SLA Footer"
+                data-file-path="app/web/src/app/dashboard/page.tsx"
+                className={`ai-block-sim border-dashed flex items-center justify-between gap-2 ${
+                  isDimmed() ? 'is-dimmed' : ''
                 }`}
               >
-                {updatingBlock === 'add_banner' ? (
-                  <div className="space-y-2 py-1 text-left">
-                    <span className="sr-only" role="status">
-                      Loading...
-                    </span>
-                    <div className="skeleton skeleton-text w-2/5" aria-hidden="true" />
-                    <div className="skeleton skeleton-text w-3/4" aria-hidden="true" />
-                  </div>
-                ) : (
-                  <span className="text-xs font-semibold text-solar-red">
-                    + Add SLA Alert Banner Here (Mission 3)
-                  </span>
-                )}
+                <span className="text-xs text-[var(--ag-text-muted)]">
+                  SLA Escalation Policy · 2h People Ops Cutoff
+                </span>
+                <ChevronRight
+                  className="size-3.5 shrink-0 text-[var(--ag-text-muted)]"
+                  aria-hidden="true"
+                />
               </div>
             </div>
 
             {step === 2 && (
-              <div className="absolute left-3 right-3 bottom-2.5 z-20 bg-bea-canvas border border-solar-red rounded-lg px-3 py-2 shadow-lg flex items-center justify-between gap-2">
-                <span className="font-mono text-xs font-bold text-solar-red shrink-0">
-                  {spec.targetTag}
-                </span>
-                <span className="text-xs text-bea-text-primary flex-1 truncate">{spec.desc}</span>
-                <button
-                  type="button"
-                  onClick={handleApplyEdit}
-                  className="btn btn-sm btn-primary target-ring"
-                >
-                  <span>Apply Edit</span>
-                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                </button>
+              <div className="absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex items-center justify-between gap-2">
+                <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
+                  <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className="guide-pointer-tip hidden sm:inline-flex">
+                    <span>Click Apply</span>
+                    <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleApplyEdit}
+                    className="btn btn-sm btn-primary target-ring"
+                  >
+                    <span>Apply Edit</span>
+                    <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                  </button>
+                </div>
               </div>
             )}
           </div>

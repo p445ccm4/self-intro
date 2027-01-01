@@ -5,7 +5,11 @@ import {
   CheckCircle2,
   Loader2,
   Play,
+  Plus,
   RotateCcw,
+  Scale,
+  Send,
+  Target,
   XCircle,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
@@ -23,10 +27,34 @@ interface RegressionCase {
 }
 
 const INITIAL_CASES: RegressionCase[] = [
-  { id: 'T001', title: 'Overseas client meal receipt policy', state: 'ready', statusLabel: 'Ready', detail: '' },
-  { id: 'T002', title: 'Medical claim ceiling & dependents', state: 'ready', statusLabel: 'Ready', detail: '' },
-  { id: 'T003', title: 'Cross-border reimbursement cutoff', state: 'ready', statusLabel: 'Ready', detail: '' },
-  { id: 'T004', title: 'Unapproved vendor invoice escalation', state: 'ready', statusLabel: 'Ready', detail: '' },
+  {
+    id: 'T001',
+    title: 'Overseas client meal receipt policy',
+    state: 'ready',
+    statusLabel: 'Ready',
+    detail: '',
+  },
+  {
+    id: 'T002',
+    title: 'Medical claim ceiling & dependents',
+    state: 'ready',
+    statusLabel: 'Ready',
+    detail: '',
+  },
+  {
+    id: 'T003',
+    title: 'Cross-border reimbursement cutoff',
+    state: 'ready',
+    statusLabel: 'Ready',
+    detail: '',
+  },
+  {
+    id: 'T004',
+    title: 'Unapproved vendor invoice escalation',
+    state: 'ready',
+    statusLabel: 'Ready',
+    detail: '',
+  },
 ];
 
 const DEFAULT_QUESTION = 'Can unused annual leave carry over past Q1?';
@@ -43,8 +71,6 @@ export const AskAskSlide = () => {
   const [meanVal, setMeanVal] = useState('--');
   const [passAtVal, setPassAtVal] = useState('--');
   const [passPowVal, setPassPowVal] = useState('--');
-  const [coachVisible, setCoachVisible] = useState(true);
-  const [coachText, setCoachText] = useState('Step 1: Click (or type) User Question, then Send');
 
   const qStartedRef = useRef(false);
   const eStartedRef = useRef(false);
@@ -56,6 +82,11 @@ export const AskAskSlide = () => {
       window.clearTimeout(id);
     }
     timersRef.current = [];
+  }, []);
+
+  const schedule = useCallback((fn: () => void, ms: number) => {
+    const id = window.setTimeout(fn, ms);
+    timersRef.current.push(id);
   }, []);
 
   useEffect(() => {
@@ -79,30 +110,18 @@ export const AskAskSlide = () => {
     setMeanVal('--');
     setPassAtVal('--');
     setPassPowVal('--');
-    setCoachVisible(true);
-    setCoachText('Step 1: Click (or type) User Question, then Send');
   };
 
   const handleQuestionFocus = () => {
     if (qStartedRef.current || question.trim() || phase > 0) return;
     qStartedRef.current = true;
-    startTypewriter(
-      DEFAULT_QUESTION,
-      (slice) => setQuestion(slice),
-      () => {
-        setCoachText('Click "Send" (or edit question first)');
-      },
-      15,
-    );
+    startTypewriter(DEFAULT_QUESTION, (slice) => setQuestion(slice), undefined, 15);
   };
 
   const handleQuestionChange = (val: string) => {
     qStartedRef.current = true;
     cancelTypewriter();
     setQuestion(val);
-    if (val.trim() && phase === 0) {
-      setCoachText('Click "Send" to test Enterprise Chatbot');
-    }
   };
 
   const handleSendQuestion = () => {
@@ -110,7 +129,6 @@ export const AskAskSlide = () => {
     if (!q || phase > 0) return;
     setSentQuestion(q);
     setPhase(1);
-    setCoachText('Step 2: Click Expected box (or type criteria)');
     trackEvent('interaction', 'askask_playground_send', { target: 'draft_05' });
   };
 
@@ -122,7 +140,6 @@ export const AskAskSlide = () => {
       (slice) => setExpected(slice),
       () => {
         setPhase((prev) => (prev === 1 ? 2 : prev));
-        setCoachText('Step 3: Click "3. AI Review"');
       },
       14,
     );
@@ -132,21 +149,21 @@ export const AskAskSlide = () => {
     eStartedRef.current = true;
     cancelTypewriter();
     setExpected(val);
-    if (phase >= 1 && val.trim()) {
-      setPhase((prev) => (prev === 1 ? 2 : prev));
-      setCoachText('Step 3: Click "3. AI Review"');
+    if (phase >= 1) {
+      setPhase((prev) => {
+        if (val.trim()) return prev === 1 ? 2 : prev;
+        return prev === 2 ? 1 : prev;
+      });
     }
   };
 
   const handleAiReview = () => {
     if (phase !== 2 || isReviewing) return;
     setIsReviewing(true);
-    const tid = window.setTimeout(() => {
+    schedule(() => {
       setIsReviewing(false);
       setPhase(3);
-      setCoachText('Step 4: Click "4. Save to Suite"');
-    }, 520);
-    timersRef.current.push(tid);
+    }, 560);
   };
 
   const handleSaveCase = () => {
@@ -163,27 +180,24 @@ export const AskAskSlide = () => {
         detail: '',
       },
     ]);
-    setCoachText('Step 5: Click "5. Run All Tests (5x)"');
   };
 
   const handleRunAll = () => {
     if (phase !== 4) return;
     setPhase(5);
-    setCoachVisible(false);
     trackEvent('interaction', 'askask_run_regression_5x', { target: '5_cases' });
 
     setCases((prev) =>
       prev.map((c) => ({
         ...c,
         state: 'loading',
-        statusLabel: 'Evaluating',
+        statusLabel: 'Running R1..R5',
         detail: '',
       })),
     );
 
     const outcomes: {
       id: string;
-      delay: number;
       state: CaseState;
       statusLabel: string;
       detail: string;
@@ -191,14 +205,12 @@ export const AskAskSlide = () => {
     }[] = [
       {
         id: 'T001',
-        delay: 480,
         state: 'pass',
         statusLabel: 'PASS 1.0',
         detail: 'R1..R5: 5/5 passed',
       },
       {
         id: 'T002',
-        delay: 920,
         state: 'pass',
         statusLabel: 'PASS 1.0',
         detail: 'R1..R5: 5/5 passed',
@@ -206,7 +218,6 @@ export const AskAskSlide = () => {
       },
       {
         id: 'T003',
-        delay: 1360,
         state: 'partial',
         statusLabel: 'FLAKY 0.8',
         detail: 'R1..R5: 4/5 passed (R3 missed portal link)',
@@ -214,7 +225,6 @@ export const AskAskSlide = () => {
       },
       {
         id: 'T004',
-        delay: 1800,
         state: 'fail',
         statusLabel: 'FAIL 0.2',
         detail: 'R1..R5: 1/5 passed (policy hallucination)',
@@ -226,7 +236,6 @@ export const AskAskSlide = () => {
       },
       {
         id: 'T005',
-        delay: 2240,
         state: 'pass',
         statusLabel: 'PASS 1.0',
         detail: 'R1..R5: 5/5 passed',
@@ -240,8 +249,10 @@ export const AskAskSlide = () => {
       },
     ];
 
+    let cumulativeMs = 0;
     for (const outcome of outcomes) {
-      const tid = window.setTimeout(() => {
+      cumulativeMs += 380 + Math.floor(Math.random() * 140);
+      schedule(() => {
         setCases((prev) =>
           prev.map((c) =>
             c.id === outcome.id
@@ -255,15 +266,14 @@ export const AskAskSlide = () => {
           ),
         );
         outcome.onTick?.();
-      }, outcome.delay);
-      timersRef.current.push(tid);
+      }, cumulativeMs);
     }
   };
 
   const renderCaseStatus = (c: RegressionCase) => {
     if (c.state === 'loading') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-solar-orange leading-none">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-vibrant-orange)] leading-none shrink-0">
           <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
           <span>{c.statusLabel}</span>
         </span>
@@ -271,7 +281,7 @@ export const AskAskSlide = () => {
     }
     if (c.state === 'pass') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bea-emerald leading-none">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-emerald)] leading-none shrink-0 tabular-nums">
           <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{c.statusLabel}</span>
         </span>
@@ -279,7 +289,7 @@ export const AskAskSlide = () => {
     }
     if (c.state === 'partial') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-solar-orange leading-none">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-vibrant-orange)] leading-none shrink-0 tabular-nums">
           <AlertTriangle className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{c.statusLabel}</span>
         </span>
@@ -287,114 +297,165 @@ export const AskAskSlide = () => {
     }
     if (c.state === 'fail') {
       return (
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-solar-red leading-none">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-primary-red)] leading-none shrink-0 tabular-nums">
           <XCircle className="size-3.5 shrink-0" aria-hidden="true" />
           <span>{c.statusLabel}</span>
         </span>
       );
     }
-    return <span className="text-xs text-bea-text-secondary">{c.statusLabel}</span>;
+    return (
+      <span className="text-xs text-[var(--ag-text-muted)] shrink-0">{c.statusLabel}</span>
+    );
   };
+
+  const showAiZone = isReviewing || phase >= 3;
 
   return (
     <BrowserWindow
       url="https://askask.internal.app/projects/enterprise-ai-chatbot"
       usageNote="Governing Enterprise AI Chatbots"
+      headerActions={
+        phase > 0 ? (
+          <button
+            type="button"
+            onClick={handleReset}
+            className="chrome-btn"
+            aria-label="Replay Agent Eval workflow"
+          >
+            <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
+            <span>Replay</span>
+          </button>
+        ) : undefined
+      }
       blockId="app-askask"
-      blockName="AskAsk*"
+      blockName="Agent Eval Harness"
       filePath="src/components/keynote/AskAskSlide.tsx"
     >
-      <div className="flex-1 min-h-0 flex flex-col">
-        <div className="mission-bar">
-          <span className="text-xs text-bea-text-secondary">
-            Tester to Developer: Type Question, Type Expected, AI Review, Save, Run 5x
-          </span>
-
-          <div className="flex items-center gap-2">
-            {coachVisible && (
-              <span className="coach-cue">
+      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.96fr_1.04fr]">
+        {/* Left: Tester Playground */}
+        <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2.5 border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-card)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ag-text-strong)]">
+              Tester Playground · Draft-05
+            </span>
+            {phase === 0 && (
+              <div className="guide-pointer-tip">
+                <span>
+                  {question.trim() ? 'Click Send' : 'Click or type question'}
+                </span>
                 <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>{coachText}</span>
-              </span>
-            )}
-            {phase > 0 && (
-              <button
-                type="button"
-                onClick={handleReset}
-                className="btn btn-sm btn-secondary btn-icon"
-                aria-label="Reset AskAsk simulator"
-                title="Reset AskAsk simulator"
-              >
-                <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              </button>
+              </div>
             )}
           </div>
-        </div>
 
-        <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.96fr_1.04fr]">
-          {/* Left: Tester Playground */}
-          <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2 border-b md:border-b-0 md:border-r border-bea-border">
-            <div className="text-xs font-bold text-bea-text-secondary">
-              Tester Playground · Draft-05
-            </div>
-
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="askPromptInput"
-                className="text-xs font-semibold text-bea-text-secondary"
+          <div className="flex flex-col gap-1">
+            <label
+              htmlFor="askPromptInput"
+              className="text-xs font-semibold text-[var(--ag-text-muted)]"
+            >
+              1. Tester Question
+            </label>
+            <div className="flex gap-1.5">
+              <input
+                id="askPromptInput"
+                type="text"
+                value={question}
+                onFocus={handleQuestionFocus}
+                onChange={(e) => handleQuestionChange(e.target.value)}
+                disabled={phase > 0}
+                placeholder="Click here to type test question..."
+                className={`flex-1 min-w-0 rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs outline-none ${
+                  phase === 0 && !question.trim() ? 'target-ring' : ''
+                }`}
+              />
+              <button
+                type="button"
+                disabled={!question.trim() || phase > 0}
+                onClick={handleSendQuestion}
+                className={`btn btn-sm btn-primary shrink-0 ${
+                  question.trim() && phase === 0 ? 'target-ring' : ''
+                }`}
               >
-                1. Tester Question (click to auto-type or write your own):
-              </label>
-              <div className="flex gap-1.5">
-                <input
-                  id="askPromptInput"
-                  type="text"
-                  value={question}
-                  onFocus={handleQuestionFocus}
-                  onChange={(e) => handleQuestionChange(e.target.value)}
-                  disabled={phase > 0}
-                  placeholder="Click here to type test question..."
-                  className={`flex-1 rounded-lg border border-bea-border-strong bg-bea-canvas text-bea-text-strong px-2.5 py-1.5 text-xs outline-none ${
-                    phase === 0 && !question.trim() ? 'target-ring' : ''
-                  }`}
-                />
-                <button
-                  type="button"
-                  disabled={!question.trim() || phase > 0}
-                  onClick={handleSendQuestion}
-                  className={`btn btn-sm btn-primary ${
-                    question.trim() && phase === 0 ? 'target-ring' : ''
-                  }`}
-                >
-                  <span>Send</span>
-                </button>
+                <Send className="size-3.5 shrink-0" aria-hidden="true" />
+                <span>Send</span>
+              </button>
+            </div>
+          </div>
+
+          {sentQuestion && (
+            <div className="ag-animate-msg-enter flex flex-col gap-1.5">
+              <div className="rounded-lg border border-[var(--ag-border)] bg-[var(--ag-canvas)] px-2.5 py-2 text-xs leading-relaxed text-[var(--ag-text-strong)]">
+                <strong>Tester:</strong> {sentQuestion}
+              </div>
+              <div className="rounded-lg border border-[var(--ag-border)] bg-[var(--ag-card)] px-2.5 py-2 text-xs leading-relaxed text-[var(--ag-text-strong)] shadow-xs">
+                <strong>Enterprise Chatbot:</strong> Up to 5 unused days carry over to Mar 31.
+                Extensions require People Ops approval via Self-Service Portal.
               </div>
             </div>
+          )}
 
-            {sentQuestion && (
-              <div className="flex flex-col gap-1.5">
-                <div className="rounded-lg border border-bea-border bg-bea-surface-subtle px-2.5 py-2 text-xs leading-relaxed">
-                  <strong>Tester:</strong> {sentQuestion}
+          {/* Attached 2-zone ExpectationCommentCard */}
+          <aside
+            aria-label="Turn 1 AI Review and Expected Answer"
+            className="flex flex-col"
+          >
+            {showAiZone && (
+              <div
+                className={`exp-card-ai rounded-b-none space-y-1.5 ${
+                  isReviewing ? 'ag-streaming-card' : 'ag-animate-step-done'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-[var(--ag-text-strong)] leading-none">
+                    <Scale
+                      className="size-3.5 shrink-0 text-[var(--ag-text-muted)]"
+                      aria-hidden="true"
+                    />
+                    <span>AI Review</span>
+                  </span>
+
+                  {isReviewing ? (
+                    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ag-vibrant-orange)] leading-none">
+                      <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
+                      <span>Reviewing...</span>
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-[var(--ag-emerald)] leading-none tabular-nums">
+                      <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
+                      <span>PASS 1.0</span>
+                    </span>
+                  )}
                 </div>
-                <div className="rounded-lg border border-bea-border bg-bea-canvas px-2.5 py-2 text-xs leading-relaxed">
-                  <strong>Enterprise Chatbot:</strong> Up to 5 unused days carry over to Mar 31.
-                  Extensions require People Ops approval via Self-Service Portal.
-                </div>
+
+                {isReviewing ? (
+                  <div className="space-y-1.5 pt-0.5" aria-busy="true">
+                    <span className="sr-only" role="status">
+                      Loading...
+                    </span>
+                    <div className="skeleton skeleton-text w-[92%]" aria-hidden="true" />
+                    <div className="skeleton skeleton-text w-[68%]" aria-hidden="true" />
+                  </div>
+                ) : (
+                  <p className="m-0 text-xs text-[var(--ag-text)] leading-snug">
+                    Judge verified 5-day carry-over cap, Mar 31 cutoff, and Self-Service Portal
+                    sign-off.
+                  </p>
+                )}
               </div>
             )}
 
-            <div className="flex flex-col gap-1">
+            <div className={`exp-card-expected space-y-1.5 ${showAiZone ? 'is-attached' : ''}`}>
               <div className="flex items-center justify-between gap-2">
                 <label
                   htmlFor="askExpectedInput"
-                  className="text-xs font-semibold text-bea-text-secondary"
+                  className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--ag-text-muted)] leading-none"
                 >
-                  2. Expected Answer / Rubric:
+                  <Target className="size-3.5 shrink-0" aria-hidden="true" />
+                  <span>Expected Answer / Rubric</span>
                 </label>
-                {phase >= 3 && (
-                  <span className="inline-flex items-center gap-1.5 text-xs font-bold text-bea-emerald leading-none">
-                    <CheckCircle2 className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>PASS 1.0</span>
+                {phase === 1 && !expected.trim() && (
+                  <span className="text-[11px] font-semibold text-[var(--ag-primary-red)]">
+                    Click to type rubric
                   </span>
                 )}
               </div>
@@ -404,20 +465,35 @@ export const AskAskSlide = () => {
                 value={expected}
                 onFocus={handleExpectedFocus}
                 onChange={(e) => handleExpectedChange(e.target.value)}
-                disabled={phase < 1 || phase >= 3}
+                disabled={phase < 1 || phase >= 3 || isReviewing}
                 placeholder="Click here after sending to type expected criteria..."
-                className={`w-full rounded-lg border border-bea-border-strong bg-bea-canvas text-bea-text-strong px-2.5 py-1.5 text-xs resize-none leading-snug outline-none ${
+                className={`w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs resize-none leading-snug outline-none ${
                   phase === 1 && !expected.trim() ? 'target-ring' : ''
                 }`}
               />
             </div>
+          </aside>
 
-            <div className="flex items-center justify-end gap-1.5 mt-auto">
+          <div className="flex items-center justify-end gap-2 mt-auto pt-1">
+            {phase === 2 && !isReviewing && (
+              <div className="guide-pointer-tip">
+                <span>Run AI Judge</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </div>
+            )}
+            {phase === 3 && (
+              <div className="guide-pointer-tip">
+                <span>Save to Suite</span>
+                <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+              </div>
+            )}
+
+            {phase < 3 ? (
               <button
                 type="button"
                 disabled={phase !== 2 || isReviewing}
                 onClick={handleAiReview}
-                className={`btn btn-sm btn-secondary ${
+                className={`btn btn-sm btn-primary ${
                   phase === 2 && !isReviewing ? 'target-ring' : ''
                 }`}
               >
@@ -426,16 +502,14 @@ export const AskAskSlide = () => {
                     <Loader2 className="size-3.5 shrink-0 animate-spin" aria-hidden="true" />
                     <span>Reviewing</span>
                   </>
-                ) : phase >= 3 ? (
-                  <>
-                    <CheckCircle2 className="size-3.5 shrink-0 text-bea-emerald" aria-hidden="true" />
-                    <span>Reviewed</span>
-                  </>
                 ) : (
-                  <span>3. AI Review</span>
+                  <>
+                    <Scale className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>AI Review</span>
+                  </>
                 )}
               </button>
-
+            ) : (
               <button
                 type="button"
                 disabled={phase !== 3}
@@ -448,18 +522,30 @@ export const AskAskSlide = () => {
                     <span>Saved T005</span>
                   </>
                 ) : (
-                  <span>4. Save to Suite</span>
+                  <>
+                    <Plus className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Save T005</span>
+                  </>
                 )}
               </button>
-            </div>
+            )}
           </div>
+        </div>
 
-          {/* Right: Developer Regression Suite */}
-          <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2 bg-bea-surface-subtle">
-            <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-bea-text-secondary">
-                Developer Regression Suite
-              </span>
+        {/* Right: Developer Regression Suite */}
+        <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2.5 bg-[var(--ag-canvas)]">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-bold text-[var(--ag-text-strong)]">
+              Developer Regression Suite
+            </span>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {phase === 4 && (
+                <div className="guide-pointer-tip hidden sm:inline-flex">
+                  <span>Run 5x eval</span>
+                  <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
+                </div>
+              )}
               <button
                 type="button"
                 disabled={phase !== 4}
@@ -479,69 +565,75 @@ export const AskAskSlide = () => {
                 ) : (
                   <>
                     <Play className="size-3.5 shrink-0" aria-hidden="true" />
-                    <span>5. Run All Tests (5x)</span>
+                    <span>Run 5x Suite</span>
                   </>
                 )}
               </button>
             </div>
+          </div>
 
-            <div className="grid grid-cols-3 gap-2">
-              <div className="px-2 py-1.5 rounded-lg bg-bea-canvas border border-bea-border text-center">
-                <div className="text-sm font-bold text-bea-text-strong tabular-nums">{meanVal}</div>
-                <div className="text-xs text-bea-text-secondary">Mean (5x)</div>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="px-2 py-1.5 rounded-lg bg-[var(--ag-card)] border border-[var(--ag-border)] text-center">
+              <div className="text-sm font-bold text-[var(--ag-text-strong)] tabular-nums">
+                {meanVal}
               </div>
-              <div className="px-2 py-1.5 rounded-lg bg-bea-canvas border border-bea-border text-center">
-                <div className="text-sm font-bold text-bea-text-strong tabular-nums">{passAtVal}</div>
-                <div className="text-xs text-bea-text-secondary">Pass@5</div>
-              </div>
-              <div className="px-2 py-1.5 rounded-lg bg-bea-canvas border border-bea-border text-center">
-                <div className="text-sm font-bold text-bea-text-strong tabular-nums">{passPowVal}</div>
-                <div className="text-xs text-bea-text-secondary">Pass^5</div>
-              </div>
+              <div className="text-xs text-[var(--ag-text-muted)]">Mean (5x)</div>
             </div>
+            <div className="px-2 py-1.5 rounded-lg bg-[var(--ag-card)] border border-[var(--ag-border)] text-center">
+              <div className="text-sm font-bold text-[var(--ag-text-strong)] tabular-nums">
+                {passAtVal}
+              </div>
+              <div className="text-xs text-[var(--ag-text-muted)]">Pass@5</div>
+            </div>
+            <div className="px-2 py-1.5 rounded-lg bg-[var(--ag-card)] border border-[var(--ag-border)] text-center">
+              <div className="text-sm font-bold text-[var(--ag-text-strong)] tabular-nums">
+                {passPowVal}
+              </div>
+              <div className="text-xs text-[var(--ag-text-muted)]">Pass^5</div>
+            </div>
+          </div>
 
-            <div
-              className="flex-1 overflow-y-auto flex flex-col gap-1.5"
-              aria-busy={phase === 5}
-            >
-              {phase === 5 && (
-                <span className="sr-only" role="status">
-                  Loading...
-                </span>
-              )}
-              {cases.map((c) => (
-                <div
-                  key={c.id}
-                  className={`case-card-sim ${
-                    c.state === 'loading'
-                      ? 'state-loading'
-                      : c.state === 'pass'
-                        ? 'state-pass'
-                        : c.state === 'partial'
-                          ? 'state-partial'
-                          : c.state === 'fail'
-                            ? 'state-fail'
-                            : ''
-                  }`}
-                >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="min-w-0 truncate text-bea-text-primary">
-                      <strong className="text-bea-text-strong">
-                        {c.id === 'T005' ? 'T005 (New)' : c.id}
-                      </strong>{' '}
-                      · {c.title}
-                    </span>
-                    {renderCaseStatus(c)}
-                  </div>
-
-                  {c.state === 'loading' ? (
-                    <div className="skeleton skeleton-text w-2/3" aria-hidden="true" />
-                  ) : c.detail ? (
-                    <div className="text-xs text-bea-text-secondary">{c.detail}</div>
-                  ) : null}
+          <div
+            className="flex-1 overflow-y-auto flex flex-col gap-1.5"
+            aria-busy={phase === 5}
+          >
+            {phase === 5 && (
+              <span className="sr-only" role="status">
+                Loading...
+              </span>
+            )}
+            {cases.map((c) => (
+              <div
+                key={c.id}
+                className={`case-card-real ${
+                  c.state === 'loading'
+                    ? 'is-loading'
+                    : c.state === 'pass'
+                      ? 'is-pass'
+                      : c.state === 'partial'
+                        ? 'is-partial'
+                        : c.state === 'fail'
+                          ? 'is-fail'
+                          : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="min-w-0 truncate text-[var(--ag-text)]">
+                    <strong className="text-[var(--ag-text-strong)]">
+                      {c.id === 'T005' ? 'T005 (New)' : c.id}
+                    </strong>{' '}
+                    · {c.title}
+                  </span>
+                  {renderCaseStatus(c)}
                 </div>
-              ))}
-            </div>
+
+                {c.state === 'loading' ? (
+                  <div className="skeleton skeleton-text w-2/3" aria-hidden="true" />
+                ) : c.detail ? (
+                  <div className="text-xs text-[var(--ag-text-muted)]">{c.detail}</div>
+                ) : null}
+              </div>
+            ))}
           </div>
         </div>
       </div>
