@@ -432,7 +432,11 @@ const ToolTimelineView = ({ steps, isOpen, onToggle }: ToolTimelineViewProps) =>
         </span>
       </button>
 
-      <div className={`ag-drawer-grid ${isOpen ? 'is-open' : ''}`} aria-hidden={!isOpen}>
+      <div
+        className={`ag-drawer-grid ${isOpen ? 'is-open' : ''}`}
+        aria-hidden={!isOpen}
+        inert={!isOpen ? true : undefined}
+      >
         <div className="ag-drawer-inner">
           <div className="space-y-1.5 border-t border-[var(--ag-border)] bg-[var(--ag-card)]/65 p-2">
             {steps.map((step) => {
@@ -503,7 +507,7 @@ const ToolTimelineView = ({ steps, isOpen, onToggle }: ToolTimelineViewProps) =>
                     {step.citation && (
                       <div className="rounded border border-[var(--ag-border)] bg-[var(--ag-canvas)] px-2.5 py-1.5 text-[11px] space-y-0.5">
                         <div className="inline-flex items-center gap-1 font-semibold text-[var(--ag-teal)]">
-                          <ExternalLink className="size-3 shrink-0" aria-hidden="true" />
+                          <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
                           <span>{step.citation.title}</span>
                         </div>
                         <div className="text-[var(--ag-text-muted)]">
@@ -524,7 +528,7 @@ const ToolTimelineView = ({ steps, isOpen, onToggle }: ToolTimelineViewProps) =>
                           >
                             <span className="flex min-w-0 items-center gap-1.5 truncate text-[var(--ag-text)]">
                               <CheckCircle2
-                                className="size-3 shrink-0 text-[var(--ag-emerald)]"
+                                className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
                                 aria-hidden="true"
                               />
                               <span className="font-semibold text-[var(--ag-teal)]">
@@ -608,7 +612,7 @@ const ApprovalCardView = ({ approved, sweep, onApprove }: ApprovalCardViewProps)
         <div className="flex items-center gap-2 ml-auto">
           <div className="guide-pointer-tip">
             <span>Click Approve</span>
-            <ArrowRight className="size-3 shrink-0" aria-hidden="true" />
+            <ArrowRight className="size-3.5 shrink-0" aria-hidden="true" />
           </div>
           <button
             type="button"
@@ -663,7 +667,7 @@ export const WorkbenchSlide = () => {
     if (streamRef.current) {
       streamRef.current.scrollTop = streamRef.current.scrollHeight;
     }
-  }, [steps, phase, thinkingOpen]);
+  }, [steps, phase]);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -792,6 +796,7 @@ export const WorkbenchSlide = () => {
   const approvalGranted = phase === 'running_post' || phase === 'done';
   const showComposerGuide = phase === 'idle' && !isTyping && !typedReady;
   const showSendGuide = phase === 'idle' && typedReady && !isTyping;
+  const composerInactive = isBusy || isTyping || typedReady || phase === 'done';
 
   return (
     <BrowserWindow
@@ -805,7 +810,7 @@ export const WorkbenchSlide = () => {
             className="chrome-btn"
             aria-label="Replay Coding Agent workflow"
           >
-            <RotateCcw className="size-3 shrink-0" aria-hidden="true" />
+            <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
             <span>Replay</span>
           </button>
         ) : undefined
@@ -892,39 +897,47 @@ export const WorkbenchSlide = () => {
           )}
         </div>
 
-        <div className="wb-composer shrink-0 space-y-1.5">
+        <div className="wb-composer relative shrink-0 space-y-1.5">
+          {showComposerGuide && (
+            <div className="guide-pointer-tip absolute -top-7 left-3 z-20">
+              <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Click to type prompt</span>
+            </div>
+          )}
+          {showSendGuide && (
+            <div className="guide-pointer-tip absolute -top-7 right-3 z-20">
+              <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+              <span>Click Send to run agent</span>
+            </div>
+          )}
+
           <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[var(--ag-text-muted)]">
             <span className="inline-flex items-center gap-1">
-              <Cpu className="size-3 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
+              <Cpu className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
               <span>gemini-2.5-pro</span>
             </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1">
               <ShieldAlert
-                className="size-3 shrink-0 text-[var(--ag-vibrant-orange)]"
+                className="size-3.5 shrink-0 text-[var(--ag-vibrant-orange)]"
                 aria-hidden="true"
               />
               <span>Agent (Ask First)</span>
             </span>
             <span aria-hidden="true">·</span>
             <span className="inline-flex items-center gap-1">
-              <Globe className="size-3 shrink-0 text-[var(--ag-emerald)]" aria-hidden="true" />
+              <Globe className="size-3.5 shrink-0 text-[var(--ag-emerald)]" aria-hidden="true" />
               <span>Web Search On</span>
             </span>
           </div>
 
           <div className="flex items-center gap-2">
             <div className="relative flex-1 min-w-0">
-              {showComposerGuide && (
-                <div className="guide-pointer-tip absolute -top-8 left-2 z-20">
-                  <ArrowDown className="size-3 shrink-0" aria-hidden="true" />
-                  <span>Click to type prompt</span>
-                </div>
-              )}
               <div
                 role="button"
                 tabIndex={0}
                 aria-label="Workbench engineering prompt composer"
+                aria-disabled={composerInactive}
                 onClick={handleComposerActivate}
                 onKeyDown={(e) => {
                   if (e.key === 'Enter' || e.key === ' ') {
@@ -932,9 +945,9 @@ export const WorkbenchSlide = () => {
                     handleComposerActivate();
                   }
                 }}
-                className={`min-h-[36px] rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] px-3 py-1.5 text-xs sm:text-sm flex items-center cursor-pointer ${
-                  showComposerGuide ? 'target-ring' : ''
-                }`}
+                className={`min-h-[36px] rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] px-3 py-1.5 text-xs sm:text-sm flex items-center ${
+                  composerInactive ? 'cursor-default' : 'cursor-pointer'
+                } ${showComposerGuide ? 'target-ring' : ''}`}
               >
                 <span
                   className={`truncate ${
@@ -948,12 +961,6 @@ export const WorkbenchSlide = () => {
             </div>
 
             <div className="relative shrink-0">
-              {showSendGuide && (
-                <div className="guide-pointer-tip absolute -top-8 right-0 z-20">
-                  <ArrowDown className="size-3 shrink-0" aria-hidden="true" />
-                  <span>Click Send to run agent</span>
-                </div>
-              )}
               <button
                 type="button"
                 disabled={!typedReady || isBusy}
