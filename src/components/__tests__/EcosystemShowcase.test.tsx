@@ -838,4 +838,196 @@ describe('Apple Keynote Showcase Integration', () => {
       });
     }
   });
+
+  it('uses DuoPaneLayout mobile auto-scroll (lower on Send, brief hold on done then upper RunResponse), inline composer guide, and icon-only controls in ComputerUseSlide', () => {
+    vi.useFakeTimers();
+    const originalMatchMedia = window.matchMedia;
+    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <Home />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use Agent' }));
+
+      const cuaSlide = document.querySelector('[data-block-id="slide-computer-use"]') as HTMLElement;
+      const cuaFrame = document.querySelector('[data-block-id="app-cua"]') as HTMLElement;
+      expect(cuaSlide).toHaveClass('is-active');
+
+      const slideScrollTo = vi.fn();
+      cuaSlide.scrollTo = slideScrollTo;
+      cuaSlide.getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        right: 360,
+        bottom: 700,
+        width: 360,
+        height: 700,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+
+      const upperPane = cuaFrame.querySelector('[data-pane="upper"]') as HTMLElement | null;
+      const lowerPane = cuaFrame.querySelector('[data-pane="lower"]') as HTMLElement | null;
+      expect(upperPane).not.toBeNull();
+      expect(lowerPane).not.toBeNull();
+      upperPane!.getBoundingClientRect = () => ({
+        top: 0,
+        left: 0,
+        right: 360,
+        bottom: 260,
+        width: 360,
+        height: 260,
+        x: 0,
+        y: 0,
+        toJSON: () => ({}),
+      });
+      lowerPane!.getBoundingClientRect = () => ({
+        top: 300,
+        left: 0,
+        right: 360,
+        bottom: 620,
+        width: 360,
+        height: 320,
+        x: 0,
+        y: 300,
+        toJSON: () => ({}),
+      });
+
+      // Initial mount must NOT auto-scroll
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).not.toHaveBeenCalled();
+
+      const cuaWithin = within(cuaFrame);
+
+      // Zero overhanging -top-7 badges and inline guide inside .wb-composer
+      expect(cuaFrame.querySelectorAll('.-top-7').length).toBe(0);
+      const promptTip = cuaWithin.getByText('Click to type prompt').closest('.guide-pointer-tip');
+      expect(promptTip).not.toBeNull();
+      expect(promptTip).not.toHaveClass('absolute');
+      expect(promptTip).not.toHaveClass('-top-7');
+      expect(promptTip).toHaveClass('guide-focus');
+      expect(cuaFrame.querySelector('.wb-composer')?.contains(promptTip!)).toBe(true);
+
+      // Concise idle helper text & responsive Virtual Screen title
+      expect(
+        cuaWithin.getByText('Click composer below to run CUA QA or record demo.'),
+      ).toBeInTheDocument();
+      expect(cuaWithin.getByText('Virtual Screen')).toHaveClass('sm:hidden');
+      expect(cuaWithin.getByText('Virtual Browser Screen (1280x800)')).toHaveClass(
+        'hidden',
+        'sm:inline',
+      );
+
+      // Responsive scenario toggle & Send button collapse text below 640px
+      const toggleBtn = cuaWithin.getByRole('button', { name: 'Switch to Video Demo' });
+      expect(toggleBtn).toHaveClass('chrome-btn', 'btn-icon-mobile');
+      expect(toggleBtn).toHaveAttribute('title', 'Switch to Video Demo');
+      expect(toggleBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent(
+        'Switch to Video Demo',
+      );
+
+      const sendBtn = cuaWithin.getByRole('button', { name: /^Send$/i });
+      expect(sendBtn).toHaveClass('btn', 'btn-sm', 'btn-primary', 'btn-icon-mobile');
+      expect(sendBtn).toHaveAttribute('aria-label', 'Send');
+      expect(sendBtn).toHaveAttribute('title', 'Send');
+      expect(sendBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent('Send');
+
+      // Activate composer -> inline Send guide inside .wb-composer
+      fireEvent.click(cuaWithin.getByRole('button', { name: /CUA request composer/i }));
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+
+      const sendTip = cuaWithin.getByText('Click Send').closest('.guide-pointer-tip');
+      expect(sendTip).not.toBeNull();
+      expect(sendTip).not.toHaveClass('absolute');
+      expect(sendTip).not.toHaveClass('-top-7');
+      expect(sendTip).toHaveClass('guide-focus');
+      expect(cuaFrame.querySelector('.wb-composer')?.contains(sendTip!)).toBe(true);
+      expect(cuaFrame.querySelectorAll('.-top-7').length).toBe(0);
+
+      // Click Send -> immediately scrolls to lower Virtual Screen
+      fireEvent.click(sendBtn);
+      act(() => {
+        vi.advanceTimersByTime(10);
+      });
+      expect(slideScrollTo).toHaveBeenCalledTimes(1);
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 288, behavior: 'smooth' });
+
+      // Advance to completion (deterministic 4510ms with random=0) -> holds lower briefly (~750ms)
+      act(() => {
+        vi.advanceTimersByTime(4540);
+      });
+      expect(cuaWithin.getByText(/BUG CAUGHT:/i)).toBeInTheDocument();
+      expect(cuaWithin.getByText(/RunResponse · Visual QA Finished/i)).toBeInTheDocument();
+      expect(cuaWithin.getByText('f05')).toBeInTheDocument();
+      expect(slideScrollTo).toHaveBeenCalledTimes(1);
+
+      // After ~750ms hold, auto-scrolls back to upper RunResponse summary
+      act(() => {
+        vi.advanceTimersByTime(800);
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenCalledTimes(2);
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+
+      // Icon-only ReplayIconButton
+      const replayBtn = cuaWithin.getByRole('button', { name: 'Replay CUA scenario' });
+      expect(replayBtn).toHaveClass('chrome-btn', 'chrome-btn-icon');
+      expect(replayBtn).toHaveAttribute('title', 'Replay');
+      expect(replayBtn.textContent).toBe('');
+
+      // Replay while holding 'lower' at done cancels timer & resets back to 'upper'
+      fireEvent.click(replayBtn);
+      fireEvent.click(cuaWithin.getByRole('button', { name: /CUA request composer/i }));
+      act(() => {
+        vi.advanceTimersByTime(2000);
+      });
+      fireEvent.click(cuaWithin.getByRole('button', { name: /^Send$/i }));
+      act(() => {
+        vi.advanceTimersByTime(4550);
+      });
+      expect(slideScrollTo).toHaveBeenCalledTimes(3);
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 288, behavior: 'smooth' });
+
+      fireEvent.click(cuaWithin.getByRole('button', { name: 'Replay CUA scenario' }));
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenCalledTimes(4);
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+      randomSpy.mockRestore();
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });

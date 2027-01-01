@@ -6,15 +6,15 @@ import {
   CheckCircle2,
   Eye,
   Film,
-  Loader2,
   Monitor,
   MousePointer2,
-  RotateCcw,
   Send,
   Terminal,
   Video,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
+import { DuoPaneLayout, ReplayIconButton, StepTimelineRow } from './KeynotePrimitives';
+import { type DuoPaneSide } from './useMobileActivePane';
 import { useTypewriter } from './useTypewriter';
 import { trackEvent } from '../../services/telemetry';
 
@@ -130,6 +130,7 @@ export const ComputerUseSlide = () => {
   const [isTypingPrompt, setIsTypingPrompt] = useState(false);
   const [promptReady, setPromptReady] = useState(false);
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
+  const [cuaActivePane, setCuaActivePane] = useState<DuoPaneSide>('upper');
 
   const [chatSteps, setChatSteps] = useState<CuaStepState[]>([]);
   const [recState, setRecState] = useState<'STANDBY' | 'REC · LIVE' | 'SAVED'>('STANDBY');
@@ -193,6 +194,7 @@ export const ComputerUseSlide = () => {
       setIsTypingPrompt(false);
       setPromptReady(false);
       setPhase('idle');
+      setCuaActivePane('upper');
       setChatSteps([]);
       setRecState('STANDBY');
       setActiveField(0);
@@ -287,6 +289,7 @@ export const ComputerUseSlide = () => {
     if (phase !== 'idle' || !promptReady) return;
     clearTimers();
     setPhase('running');
+    setCuaActivePane('lower');
     setRecState('REC · LIVE');
     setCursorActive(true);
     setChatSteps([]);
@@ -342,6 +345,9 @@ export const ComputerUseSlide = () => {
                               schedule(() => {
                                 finishStep('teams', sc.teamsStatus);
                                 setPhase('done');
+                                schedule(() => {
+                                  setCuaActivePane('upper');
+                                }, 750);
                                 trackEvent('interaction', 'cua_mission_complete', {
                                   target: scenarioId,
                                 });
@@ -378,25 +384,22 @@ export const ComputerUseSlide = () => {
             type="button"
             disabled={phase === 'running' || isTypingPrompt}
             onClick={() => resetScenario(scenarioId === 'qa' ? 'video' : 'qa')}
-            className="chrome-btn"
+            aria-label={sc.toggleLabel}
+            title={sc.toggleLabel}
+            className="chrome-btn btn-icon-mobile"
           >
             {scenarioId === 'qa' ? (
               <Video className="size-3.5 shrink-0" aria-hidden="true" />
             ) : (
               <Eye className="size-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{sc.toggleLabel}</span>
+            <span className="hidden sm:inline">{sc.toggleLabel}</span>
           </button>
           {phase === 'done' && (
-            <button
-              type="button"
+            <ReplayIconButton
               onClick={() => resetScenario(scenarioId)}
-              className="chrome-btn"
-              aria-label="Replay CUA scenario"
-            >
-              <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Replay</span>
-            </button>
+              ariaLabel="Replay CUA scenario"
+            />
           )}
         </>
       }
@@ -404,9 +407,14 @@ export const ComputerUseSlide = () => {
       blockName="Computer-Use Agent"
       filePath="src/components/keynote/ComputerUseSlide.tsx"
     >
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.92fr_1.08fr]">
-        {/* Left: CUA Agent Workbench */}
-        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-[220px] max-h-[270px] md:min-h-0 md:max-h-none">
+      <DuoPaneLayout
+        desktopGridClass="md:grid-cols-[0.92fr_1.08fr]"
+        activePane={cuaActivePane}
+        autoScrollEnabled={true}
+        upperClassName="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-[220px] max-h-[270px] md:min-h-0 md:max-h-none"
+        lowerClassName="px-3.5 py-3 flex flex-col gap-2 min-h-[285px] md:min-h-0 bg-[var(--ag-card)]"
+        upper={
+          <>
           <div
             ref={chatStreamRef}
             className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5"
@@ -418,9 +426,7 @@ export const ComputerUseSlide = () => {
                   <span>Chromium 1280x800 · Gemini Vision</span>
                 </div>
                 <p className="m-0 text-xs text-[var(--ag-text)] leading-relaxed">
-                  Click the composer below to type your{' '}
-                  {scenarioId === 'qa' ? 'Visual QA' : 'feature video recording'} request, then
-                  click <strong className="text-[var(--ag-text-strong)]">Send</strong>.
+                  Click composer below to run CUA QA or record demo.
                 </p>
               </div>
             ) : (
@@ -434,47 +440,17 @@ export const ComputerUseSlide = () => {
                     phase === 'running' ? 'ag-streaming-card' : ''
                   } ${phase === 'done' ? 'ag-animate-card-sweep' : ''}`}
                 >
-                  {chatSteps.map((st) => {
-                    const animCls =
-                      st.anim === 'enter'
-                        ? 'ag-animate-step-enter'
-                        : st.anim === 'done'
-                          ? 'ag-animate-step-done'
-                          : '';
-                    return (
-                      <div
-                        key={st.id}
-                        className={`ag-step-row flex items-center justify-between gap-2 ${animCls}`}
-                      >
-                        <span className="flex min-w-0 items-center gap-1.5">
-                          {st.status === 'running' ? (
-                            <Loader2
-                              className="size-3.5 shrink-0 animate-spin text-[var(--ag-vibrant-orange)]"
-                              aria-hidden="true"
-                            />
-                          ) : (
-                            <CheckCircle2
-                              className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
-                              aria-hidden="true"
-                            />
-                          )}
-                          {renderCuaStepIcon(st.id)}
-                          <span className="truncate font-mono text-[11px] text-[var(--ag-text-strong)]">
-                            {st.label}
-                          </span>
-                        </span>
-                        <span
-                          className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${
-                            st.status === 'running'
-                              ? 'text-[var(--ag-vibrant-orange)]'
-                              : 'text-[var(--ag-emerald)]'
-                          }`}
-                        >
-                          {st.status === 'running' ? 'Running...' : st.statusText}
-                        </span>
-                      </div>
-                    );
-                  })}
+                  {chatSteps.map((st) => (
+                    <StepTimelineRow
+                      key={st.id}
+                      status={st.status}
+                      anim={st.anim}
+                      icon={renderCuaStepIcon(st.id)}
+                      label={st.label}
+                      statusText={st.statusText}
+                      monospaceLabel
+                    />
+                  ))}
                 </div>
 
                 {phase === 'done' && (
@@ -541,67 +517,80 @@ export const ComputerUseSlide = () => {
             )}
           </div>
 
-          <div className="wb-composer relative shrink-0 flex items-center gap-2">
-            {showComposerGuide && (
-              <div className="guide-pointer-tip absolute -top-7 left-3 z-30">
-                <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Click to type prompt</span>
-              </div>
-            )}
-            {showSendGuide && (
-              <div className="guide-pointer-tip absolute -top-7 right-3 z-30">
-                <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Click Send</span>
-              </div>
-            )}
-
-            <div className={`relative flex-1 min-w-0 ${showComposerGuide ? 'guide-focus' : ''}`}>
-              <div
-                role="button"
-                tabIndex={0}
-                aria-label="CUA request composer"
-                aria-disabled={composerInactive}
-                onClick={handleComposerActivate}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' || e.key === ' ') {
-                    e.preventDefault();
-                    handleComposerActivate();
-                  }
-                }}
-                className={`min-h-[36px] rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] px-2.5 py-1.5 text-xs flex items-center ${
-                  composerInactive ? 'cursor-default' : 'cursor-pointer'
-                } ${showComposerGuide ? 'target-ring' : ''}`}
-              >
-                <span
-                  className={`truncate ${
-                    typedPrompt ? 'text-[var(--ag-text-strong)]' : 'text-[var(--ag-text-muted)]'
-                  }`}
-                >
-                  {typedPrompt || 'Click here to ask CUA to QA or record demo...'}
+          <div className="wb-composer relative shrink-0 flex flex-col gap-1.5">
+            {(showComposerGuide || showSendGuide) && (
+              <div className="flex items-center justify-between gap-2 text-[11px] font-medium text-[var(--ag-text-muted)]">
+                <span className="inline-flex items-center gap-1 truncate">
+                  <Monitor className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
+                  <span>{scenarioId === 'qa' ? 'Visual QA' : 'Video Demo'}</span>
                 </span>
-                {isTypingPrompt && <span className="typing-caret shrink-0" aria-hidden="true" />}
+                {showComposerGuide && (
+                  <div className="guide-pointer-tip guide-focus ml-auto">
+                    <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Click to type prompt</span>
+                  </div>
+                )}
+                {showSendGuide && (
+                  <div className="guide-pointer-tip guide-focus ml-auto">
+                    <ArrowDown className="size-3.5 shrink-0" aria-hidden="true" />
+                    <span>Click Send</span>
+                  </div>
+                )}
               </div>
+            )}
+
+            <div className="flex items-center gap-2">
+              <div className={`relative flex-1 min-w-0 ${showComposerGuide ? 'guide-focus' : ''}`}>
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="CUA request composer"
+                  aria-disabled={composerInactive}
+                  onClick={handleComposerActivate}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      handleComposerActivate();
+                    }
+                  }}
+                  className={`min-h-[36px] rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] px-2.5 py-1.5 text-xs flex items-center ${
+                    composerInactive ? 'cursor-default' : 'cursor-pointer'
+                  } ${showComposerGuide ? 'target-ring' : ''}`}
+                >
+                  <span
+                    className={`truncate ${
+                      typedPrompt ? 'text-[var(--ag-text-strong)]' : 'text-[var(--ag-text-muted)]'
+                    }`}
+                  >
+                    {typedPrompt || 'Click here to ask CUA to QA or record demo...'}
+                  </span>
+                  {isTypingPrompt && <span className="typing-caret shrink-0" aria-hidden="true" />}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                disabled={!promptReady || phase !== 'idle'}
+                onClick={handleSend}
+                aria-label="Send"
+                title="Send"
+                className={`btn btn-sm btn-primary btn-icon-mobile shrink-0 ${
+                  showSendGuide ? 'target-ring guide-focus' : ''
+                }`}
+              >
+                <Send className="size-3.5 shrink-0" aria-hidden="true" />
+                <span className="hidden sm:inline">Send</span>
+              </button>
             </div>
-
-            <button
-              type="button"
-              disabled={!promptReady || phase !== 'idle'}
-              onClick={handleSend}
-              className={`btn btn-sm btn-primary shrink-0 ${
-                showSendGuide ? 'target-ring guide-focus' : ''
-              }`}
-            >
-              <Send className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Send</span>
-            </button>
           </div>
-        </div>
-
-        {/* Right: Virtual Browser Screen */}
-        <div className="px-3.5 py-3 flex flex-col gap-2 min-h-[285px] md:min-h-0 bg-[var(--ag-card)]">
+        </>
+        }
+        lower={
+          <>
           <div className="flex items-center justify-between text-xs text-[var(--ag-text-muted)]">
             <span className="font-semibold text-[var(--ag-text-strong)]">
-              Virtual Browser Screen (1280x800)
+              <span className="sm:hidden">Virtual Screen</span>
+              <span className="hidden sm:inline">Virtual Browser Screen (1280x800)</span>
             </span>
             <span
               className={`inline-flex items-center gap-1.5 font-bold leading-none ${
@@ -734,8 +723,9 @@ export const ComputerUseSlide = () => {
               />
             )}
           </div>
-        </div>
-      </div>
+        </>
+        }
+      />
     </BrowserWindow>
   );
 };
