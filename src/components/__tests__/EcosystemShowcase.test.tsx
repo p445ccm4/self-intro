@@ -48,7 +48,7 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(screen.queryByText(/Pairs 12\+ sandboxed tools/i)).not.toBeInTheDocument();
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: '2. No-Code App Studio' }));
     expect(
       screen.getByText('https://studio.internal.app/apps/policy-tracker'),
     ).toBeInTheDocument();
@@ -58,6 +58,8 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(
       screen.getByText(/Click any block or drag-crop any region to edit in natural language\./i),
     ).toBeInTheDocument();
+    expect(document.querySelector('[data-block-id="slide-app-studio"]')).toHaveClass('is-active');
+    expect(document.querySelector('[data-block-id="slide-coding-agent"]')).not.toHaveClass('is-active');
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
@@ -68,9 +70,10 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(
       screen.getByText(/Evaluate your Agent Harness with Pass@5 & Pass\^5 consistency scores\./i),
     ).toBeInTheDocument();
+    expect(document.querySelector('[data-block-id="slide-agent-eval"]')).toHaveClass('is-active');
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
+    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use Agent' }));
     expect(
       screen.getByText('https://workbench.internal.app/tools/computer-use-agent'),
     ).toBeInTheDocument();
@@ -78,6 +81,7 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(
       screen.getByText(/Autonomously operates any legacy web UI by vision/i),
     ).toBeInTheDocument();
+    expect(document.querySelector('[data-block-id="slide-computer-use"]')).toHaveClass('is-active');
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
   });
 
@@ -153,7 +157,7 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: '2. No-Code App Studio' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     const studioSpotlight = document
@@ -245,7 +249,7 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
+    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use Agent' }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
     const cuaSpotlight = document
@@ -311,7 +315,7 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '2. App Studio' }));
+    fireEvent.click(screen.getByRole('button', { name: '2. No-Code App Studio' }));
     fireEvent.click(screen.getByRole('button', { name: /Try Drag-Crop Demo/i }));
     expect(screen.getByRole('button', { name: /Switch to Block Click/i })).toBeInTheDocument();
 
@@ -344,7 +348,7 @@ describe('Apple Keynote Showcase Integration', () => {
       </ThemeProvider>,
     );
 
-    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use' }));
+    fireEvent.click(screen.getByRole('button', { name: '4. Computer-Use Agent' }));
     fireEvent.click(screen.getByRole('button', { name: /Switch to Video Demo/i }));
     expect(screen.getByRole('button', { name: /Switch to Visual QA/i })).toBeInTheDocument();
 

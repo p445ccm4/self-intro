@@ -412,7 +412,7 @@ export const ComputerUseSlide = () => {
             className="flex-1 min-h-0 overflow-y-auto px-3.5 py-3 flex flex-col gap-2.5"
           >
             {phase === 'idle' ? (
-              <div className="m-auto max-w-xs text-center space-y-2 px-2">
+              <div className="ag-animate-msg-enter m-auto max-w-xs text-center space-y-2 px-2">
                 <div className="inline-flex items-center gap-1.5 rounded-md border border-[var(--ag-border)] bg-[var(--ag-card)] px-2.5 py-1 text-[11px] font-semibold text-[var(--ag-teal)]">
                   <Monitor className="size-3.5 shrink-0" aria-hidden="true" />
                   <span>Chromium 1280x800 · Gemini Vision</span>

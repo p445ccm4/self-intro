@@ -412,7 +412,7 @@ export const AskAskSlide = () => {
           >
             {showAiZone && (
               <div
-                className={`exp-card-ai rounded-b-none space-y-1.5 ${
+                className={`exp-card-ai ag-animate-msg-enter rounded-b-none space-y-1.5 ${
                   isReviewing ? 'ag-streaming-card' : 'ag-animate-step-done'
                 }`}
               >

@@ -26,9 +26,9 @@ interface SlideMeta {
 const SLIDES: SlideMeta[] = [
   { index: 0, navLabel: 'Intro', key: 'intro' },
   { index: 1, navLabel: '1. Enterprise Coding Agent', key: 'workbench' },
-  { index: 2, navLabel: '2. App Studio', key: 'studio' },
+  { index: 2, navLabel: '2. No-Code App Studio', key: 'studio' },
   { index: 3, navLabel: '3. Use Agent to Improve Agent', key: 'askask' },
-  { index: 4, navLabel: '4. Computer-Use', key: 'cua' },
+  { index: 4, navLabel: '4. Computer-Use Agent', key: 'cua' },
   { index: 5, navLabel: 'Contact', key: 'contact' },
 ];
 
@@ -158,10 +158,7 @@ export const KeynoteDeck = () => {
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
       >
-        <div
-          className="keynote-track"
-          style={{ transform: `translateX(-${currentSlide * 100}%)` }}
-        >
+        <div className="keynote-track">
           {/* SLIDE 0: APPLE FIRST-BOOT OPENER */}
           <section
             className={`keynote-slide ${currentSlide === 0 ? 'is-active' : ''}`}
@@ -220,20 +217,20 @@ export const KeynoteDeck = () => {
             <WorkbenchSlide />
           </section>
 
-          {/* SLIDE 2: NO-CODE AI APP STUDIO */}
+          {/* SLIDE 2: NO-CODE APP STUDIO */}
           <section
             className={`keynote-slide ${currentSlide === 2 ? 'is-active' : ''}`}
-            aria-label="No-Code AI App Studio Simulator"
+            aria-label="No-Code App Studio Simulator"
             aria-hidden={currentSlide !== 2 || undefined}
             inert={currentSlide !== 2 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-app-studio"
-            data-block-name="No-Code AI App Studio"
+            data-block-name="No-Code App Studio"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
             <div className="text-center mb-2.5 max-w-4xl fade-1">
               <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>No-Code AI App Studio</span>
+                <span>No-Code App Studio</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
                 Type your business needs, get an app deployed.
@@ -245,20 +242,20 @@ export const KeynoteDeck = () => {
             <StudioSlide />
           </section>
 
-          {/* SLIDE 3: AGENT EVAL HARNESS */}
+          {/* SLIDE 3: USE AGENT TO IMPROVE AGENT */}
           <section
             className={`keynote-slide ${currentSlide === 3 ? 'is-active' : ''}`}
-            aria-label="Agent Eval Harness Simulator"
+            aria-label="Use Agent to Improve Agent Simulator"
             aria-hidden={currentSlide !== 3 || undefined}
             inert={currentSlide !== 3 ? true : undefined}
             data-ai-block="true"
             data-block-id="slide-agent-eval"
-            data-block-name="Agent Eval Harness"
+            data-block-name="Use Agent to Improve Agent"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
             <div className="text-center mb-2.5 max-w-4xl fade-1">
               <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>Agent Eval Harness · Use Agent to Improve Agent</span>
+                <span>Use Agent to Improve Agent</span>
               </div>
               <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
                 Let&apos;s not guess.
