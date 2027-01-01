@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { Link } from 'react-router-dom';
 import {
   ArrowRight,
@@ -10,6 +10,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { ThemeToggle } from './ThemeToggle';
+import { KeynoteSlideHeader } from './keynote/KeynotePrimitives';
 import { WorkbenchSlide } from './keynote/WorkbenchSlide';
 import { StudioSlide } from './keynote/StudioSlide';
 import { AskAskSlide } from './keynote/AskAskSlide';
@@ -32,11 +33,25 @@ const SLIDES: SlideMeta[] = [
   { index: 5, navLabel: 'Contact', key: 'contact' },
 ];
 
+export function getSlidePositionClass(
+  slideIndex: number,
+  currentSlide: number,
+): 'is-active' | 'is-before' | 'is-after' {
+  if (slideIndex === currentSlide) return 'is-active';
+  return slideIndex < currentSlide ? 'is-before' : 'is-after';
+}
+
 export const KeynoteDeck = () => {
   const [currentSlide, setCurrentSlide] = useState(0);
+  const [dragOffsetX, setDragOffsetX] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
   const visitedRef = useRef<Set<number>>(new Set([0]));
   const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+  const swipeAxisRef = useRef<'none' | 'horizontal' | 'vertical'>('none');
+  const topNavRef = useRef<HTMLElement | null>(null);
   const navBtnRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const slideRefs = useRef<(HTMLElement | null)[]>([]);
 
   const goToSlide = useCallback((nextIndex: number) => {
     const clamped = Math.max(0, Math.min(SLIDES.length - 1, nextIndex));
@@ -53,11 +68,17 @@ export const KeynoteDeck = () => {
   }, []);
 
   useEffect(() => {
-    navBtnRefs.current[currentSlide]?.scrollIntoView?.({
-      block: 'nearest',
-      inline: 'center',
-      behavior: 'smooth',
-    });
+    const activeSlideEl = slideRefs.current[currentSlide];
+    if (activeSlideEl) {
+      activeSlideEl.scrollTop = 0;
+    }
+
+    const nav = topNavRef.current;
+    const btn = navBtnRefs.current[currentSlide];
+    if (nav && btn && typeof nav.scrollTo === 'function') {
+      const left = Math.max(0, btn.offsetLeft - (nav.clientWidth - btn.clientWidth) / 2);
+      nav.scrollTo({ left, behavior: 'smooth' });
+    }
   }, [currentSlide]);
 
   useEffect(() => {
@@ -85,35 +106,85 @@ export const KeynoteDeck = () => {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [currentSlide, goToSlide]);
 
+  const resetDrag = useCallback(() => {
+    touchStartRef.current = null;
+    swipeAxisRef.current = 'none';
+    setIsDragging(false);
+    setDragOffsetX(0);
+  }, []);
+
   const handleTouchStart = (e: React.TouchEvent<HTMLDivElement>) => {
     const touch = e.touches[0];
-    if (touch) {
-      touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    if (!touch) return;
+    touchStartRef.current = { x: touch.clientX, y: touch.clientY };
+    swipeAxisRef.current = 'none';
+    setDragOffsetX(0);
+    setIsDragging(false);
+  };
+
+  const handleTouchMove = (e: React.TouchEvent<HTMLDivElement>) => {
+    const start = touchStartRef.current;
+    const touch = e.touches[0];
+    if (!start || !touch) return;
+
+    const dx = touch.clientX - start.x;
+    const dy = touch.clientY - start.y;
+
+    if (swipeAxisRef.current === 'none') {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      if (Math.abs(dx) > Math.abs(dy) * 1.15) {
+        swipeAxisRef.current = 'horizontal';
+      } else {
+        swipeAxisRef.current = 'vertical';
+        return;
+      }
     }
+
+    if (swipeAxisRef.current !== 'horizontal') return;
+
+    const atStartEdge = currentSlide === 0 && dx > 0;
+    const atEndEdge = currentSlide === SLIDES.length - 1 && dx < 0;
+    const raw = atStartEdge || atEndEdge ? dx * 0.25 : dx;
+    const clamped = Math.max(-140, Math.min(140, raw));
+    setIsDragging(true);
+    setDragOffsetX(clamped);
   };
 
   const handleTouchEnd = (e: React.TouchEvent<HTMLDivElement>) => {
     const start = touchStartRef.current;
     const touch = e.changedTouches[0];
-    touchStartRef.current = null;
-    if (!start || !touch) return;
+    const axis = swipeAxisRef.current;
+    resetDrag();
+    if (!start || !touch || axis === 'vertical') return;
+
     const dx = touch.clientX - start.x;
     const dy = touch.clientY - start.y;
-    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.25) {
+    if (Math.abs(dx) > 42 && Math.abs(dx) > Math.abs(dy) * 1.15) {
       if (dx < 0) goToSlide(currentSlide + 1);
       else goToSlide(currentSlide - 1);
     }
   };
+
+  const slideClass = (index: number, extra?: string) =>
+    [
+      'keynote-slide',
+      extra,
+      getSlidePositionClass(index, currentSlide),
+      isDragging && currentSlide === index ? 'is-dragging' : '',
+    ]
+      .filter(Boolean)
+      .join(' ');
 
   return (
     <div className="keynote-deck">
       <header className="keynote-top-bar">
         <div className="inline-flex items-center gap-2 font-semibold text-[var(--kn-text-strong)] min-w-0">
           <span className="size-2 rounded-full bg-[var(--kn-accent)] shrink-0" aria-hidden="true" />
-          <span className="truncate">Chan Chun Ming, Michael · AI Platforms</span>
+          <span className="sm:hidden truncate">Michael Chan</span>
+          <span className="hidden sm:inline truncate">Chan Chun Ming, Michael · AI Platforms</span>
         </div>
 
-        <nav className="keynote-top-nav" aria-label="Slide navigation">
+        <nav ref={topNavRef} className="keynote-top-nav" aria-label="Slide navigation">
           {SLIDES.map((s) => (
             <button
               key={s.key}
@@ -131,11 +202,21 @@ export const KeynoteDeck = () => {
         </nav>
 
         <div className="flex items-center gap-2 shrink-0">
-          <Link to="/journey" className="btn btn-sm btn-ghost">
+          <Link
+            to="/journey"
+            aria-label="Career Journey"
+            title="Career Journey"
+            className="btn btn-sm btn-ghost keynote-top-util"
+          >
             <Briefcase className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Career Journey</span>
           </Link>
-          <Link to="/admin" className="btn btn-sm btn-ghost">
+          <Link
+            to="/admin"
+            aria-label="Analytics"
+            title="Analytics"
+            className="btn btn-sm btn-ghost keynote-top-util"
+          >
             <BarChart3 className="size-3.5 shrink-0" aria-hidden="true" />
             <span className="hidden sm:inline">Analytics</span>
           </Link>
@@ -167,13 +248,19 @@ export const KeynoteDeck = () => {
 
       <div
         className="keynote-viewport"
+        style={{ '--kn-drag-x': `${dragOffsetX}px` } as CSSProperties}
         onTouchStart={handleTouchStart}
+        onTouchMove={handleTouchMove}
         onTouchEnd={handleTouchEnd}
+        onTouchCancel={resetDrag}
       >
         <div className="keynote-track">
           {/* SLIDE 0: APPLE FIRST-BOOT OPENER */}
           <section
-            className={`keynote-slide ${currentSlide === 0 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[0] = el;
+            }}
+            className={slideClass(0)}
             aria-label="Introduction"
             aria-hidden={currentSlide !== 0 || undefined}
             inert={currentSlide !== 0 ? true : undefined}
@@ -206,7 +293,10 @@ export const KeynoteDeck = () => {
 
           {/* SLIDE 1: ENTERPRISE CODING AGENT */}
           <section
-            className={`keynote-slide ${currentSlide === 1 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[1] = el;
+            }}
+            className={slideClass(1)}
             aria-label="Enterprise Coding Agent Simulator"
             aria-hidden={currentSlide !== 1 || undefined}
             inert={currentSlide !== 1 ? true : undefined}
@@ -215,23 +305,20 @@ export const KeynoteDeck = () => {
             data-block-name="Enterprise Coding Agent"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-4xl fade-1">
-              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>Enterprise Coding Agent</span>
-              </div>
-              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Modular, embeddable agent foundation.
-              </h2>
-              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Imported out-of-the-box by company apps as a shared git submodule.
-              </p>
-            </div>
+            <KeynoteSlideHeader
+              eyebrow="Enterprise Coding Agent"
+              title="Modular, embeddable agent foundation."
+              subtitle="Imported out-of-the-box by company apps as a shared git submodule."
+            />
             <WorkbenchSlide />
           </section>
 
           {/* SLIDE 2: NO-CODE APP STUDIO */}
           <section
-            className={`keynote-slide ${currentSlide === 2 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[2] = el;
+            }}
+            className={slideClass(2)}
             aria-label="No-Code App Studio Simulator"
             aria-hidden={currentSlide !== 2 || undefined}
             inert={currentSlide !== 2 ? true : undefined}
@@ -240,23 +327,20 @@ export const KeynoteDeck = () => {
             data-block-name="No-Code App Studio"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-4xl fade-1">
-              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>No-Code App Studio</span>
-              </div>
-              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Type your business needs, get an app deployed.
-              </h2>
-              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Click any block or drag-crop any region to edit in natural language.
-              </p>
-            </div>
+            <KeynoteSlideHeader
+              eyebrow="No-Code App Studio"
+              title="Type your business needs, get an app deployed."
+              subtitle="Click any block or drag-crop any region to edit in natural language."
+            />
             <StudioSlide />
           </section>
 
           {/* SLIDE 3: USE AGENT TO IMPROVE AGENT */}
           <section
-            className={`keynote-slide ${currentSlide === 3 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[3] = el;
+            }}
+            className={slideClass(3)}
             aria-label="Use Agent to Improve Agent Simulator"
             aria-hidden={currentSlide !== 3 || undefined}
             inert={currentSlide !== 3 ? true : undefined}
@@ -265,23 +349,20 @@ export const KeynoteDeck = () => {
             data-block-name="Use Agent to Improve Agent"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-4xl fade-1">
-              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>Use Agent to Improve Agent</span>
-              </div>
-              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                Let&apos;s not guess.
-              </h2>
-              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Evaluate your Agent Harness with Pass@5 &amp; Pass^5 consistency scores.
-              </p>
-            </div>
+            <KeynoteSlideHeader
+              eyebrow="Use Agent to Improve Agent"
+              title="Let's not guess."
+              subtitle="Evaluate your Agent Harness with Pass@5 & Pass^5 consistency scores."
+            />
             <AskAskSlide />
           </section>
 
           {/* SLIDE 4: COMPUTER-USE AGENT */}
           <section
-            className={`keynote-slide ${currentSlide === 4 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[4] = el;
+            }}
+            className={slideClass(4)}
             aria-label="Computer-Use Agent Simulator"
             aria-hidden={currentSlide !== 4 || undefined}
             inert={currentSlide !== 4 ? true : undefined}
@@ -290,23 +371,20 @@ export const KeynoteDeck = () => {
             data-block-name="Computer-Use Agent"
             data-file-path="src/components/KeynoteDeck.tsx"
           >
-            <div className="text-center mb-2.5 max-w-4xl fade-1">
-              <div className="app-name-row inline-flex items-center justify-center gap-2 text-xs font-semibold tracking-[0.12em] uppercase text-[var(--kn-accent)] mb-1">
-                <span>Computer-Use Agent</span>
-              </div>
-              <h2 className="m-0 text-base sm:text-xl font-bold tracking-tight text-[var(--kn-text-strong)] leading-snug">
-                The Employee of the Employee.
-              </h2>
-              <p className="m-0 mt-0.5 text-xs sm:text-sm text-[var(--kn-text-muted)] leading-snug">
-                Autonomously operates any legacy web UI by vision to catch bugs and record release demos.
-              </p>
-            </div>
+            <KeynoteSlideHeader
+              eyebrow="Computer-Use Agent"
+              title="The Employee of the Employee."
+              subtitle="Autonomously operates any legacy web UI by vision to catch bugs and record release demos."
+            />
             <ComputerUseSlide />
           </section>
 
           {/* SLIDE 5: CONTACT & LINKS */}
           <section
-            className={`keynote-slide keynote-slide-top ${currentSlide === 5 ? 'is-active' : ''}`}
+            ref={(el) => {
+              slideRefs.current[5] = el;
+            }}
+            className={slideClass(5, 'keynote-slide-top')}
             aria-label="Contact and Links"
             aria-hidden={currentSlide !== 5 || undefined}
             inert={currentSlide !== 5 ? true : undefined}
@@ -370,10 +448,10 @@ export const KeynoteDeck = () => {
           disabled={currentSlide === 0}
           onClick={() => goToSlide(currentSlide - 1)}
           aria-label="Mobile previous slide"
-          className="btn btn-sm btn-ghost"
+          title="Previous slide"
+          className="btn btn-sm btn-ghost btn-icon"
         >
           <ChevronLeft className="size-3.5 shrink-0" aria-hidden="true" />
-          <span>Prev</span>
         </button>
         <span className="truncate text-xs font-semibold text-[var(--kn-text-strong)] tabular-nums">
           {currentSlide + 1} / {SLIDES.length} · {SLIDES[currentSlide].navLabel}
@@ -383,9 +461,9 @@ export const KeynoteDeck = () => {
           disabled={currentSlide === SLIDES.length - 1}
           onClick={() => goToSlide(currentSlide + 1)}
           aria-label="Mobile next slide"
-          className="btn btn-sm btn-ghost"
+          title="Next slide"
+          className="btn btn-sm btn-ghost btn-icon"
         >
-          <span>Next</span>
           <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
         </button>
       </div>

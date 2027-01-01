@@ -38,8 +38,10 @@ export const BrowserWindow = ({
           <span className="size-2.5 rounded-full bg-[#febc2e] inline-block" />
           <span className="size-2.5 rounded-full bg-[#28c840] inline-block" />
         </div>
-        <div className="browser-url-bar">{url}</div>
-        <div className="browser-chrome-actions flex items-center justify-end gap-1.5 shrink-0 min-w-[42px]">
+        <div className="browser-url-bar">
+          <span className="truncate">{url}</span>
+        </div>
+        <div className="browser-chrome-actions flex items-center justify-end gap-1.5 shrink-0 sm:min-w-[42px]">
           {headerActions}
           {usageNote && (
             <span className="hidden sm:inline text-xs text-bea-text-secondary whitespace-nowrap">

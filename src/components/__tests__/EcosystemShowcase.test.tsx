@@ -111,6 +111,95 @@ describe('Apple Keynote Showcase Integration', () => {
     expect(mobilePrev).toBeDisabled();
   });
 
+  it('applies directional is-before / is-active / is-after slide classes and supports horizontal touch swipe while ignoring vertical scroll gestures', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const slide0 = document.querySelector('[data-block-id="hero-opener"]') as HTMLElement;
+    const slide1 = document.querySelector('[data-block-id="slide-coding-agent"]') as HTMLElement;
+    const slide2 = document.querySelector('[data-block-id="slide-app-studio"]') as HTMLElement;
+    const viewport = document.querySelector('.keynote-viewport') as HTMLElement;
+
+    expect(slide0).toHaveClass('is-active');
+    expect(slide1).toHaveClass('is-after');
+    expect(slide2).toHaveClass('is-after');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mobile next slide' }));
+    expect(slide0).toHaveClass('is-before');
+    expect(slide1).toHaveClass('is-active');
+    expect(slide2).toHaveClass('is-after');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Mobile previous slide' }));
+    expect(slide0).toHaveClass('is-active');
+    expect(slide1).toHaveClass('is-after');
+
+    // Horizontal swipe left advances from Slide 0 to Slide 1
+    fireEvent.touchStart(viewport, { touches: [{ clientX: 260, clientY: 100 }] });
+    fireEvent.touchMove(viewport, { touches: [{ clientX: 160, clientY: 105 }] });
+    expect(slide0).toHaveClass('is-dragging');
+    expect(viewport.style.getPropertyValue('--kn-drag-x')).toBe('-100px');
+    fireEvent.touchEnd(viewport, { changedTouches: [{ clientX: 150, clientY: 105 }] });
+
+    expect(slide0).not.toHaveClass('is-dragging');
+    expect(viewport.style.getPropertyValue('--kn-drag-x')).toBe('0px');
+    expect(slide0).toHaveClass('is-before');
+    expect(slide1).toHaveClass('is-active');
+    expect(slide2).toHaveClass('is-after');
+
+    // Predominantly vertical swipe (dy=120, dx=30) does NOT change slide
+    fireEvent.touchStart(viewport, { touches: [{ clientX: 200, clientY: 100 }] });
+    fireEvent.touchMove(viewport, { touches: [{ clientX: 170, clientY: 220 }] });
+    fireEvent.touchEnd(viewport, { changedTouches: [{ clientX: 170, clientY: 220 }] });
+
+    expect(slide1).toHaveClass('is-active');
+    expect(slide0).toHaveClass('is-before');
+    expect(slide2).toHaveClass('is-after');
+
+    // Active slide resets scrollTop = 0 on transition
+    slide0.scrollTop = 140;
+    fireEvent.click(screen.getByRole('button', { name: 'Mobile previous slide' }));
+    expect(slide0).toHaveClass('is-active');
+    expect(slide0.scrollTop).toBe(0);
+  });
+
+  it('collapses mobile prev/next to icon-only and sets aria-label + title on mobile bar buttons and top-bar utility links', () => {
+    render(
+      <ThemeProvider>
+        <MemoryRouter>
+          <Home />
+        </MemoryRouter>
+      </ThemeProvider>,
+    );
+
+    const mobilePrev = screen.getByRole('button', { name: 'Mobile previous slide' });
+    const mobileNext = screen.getByRole('button', { name: 'Mobile next slide' });
+
+    expect(mobilePrev).toHaveAttribute('aria-label', 'Mobile previous slide');
+    expect(mobilePrev).toHaveAttribute('title', 'Previous slide');
+    expect(mobileNext).toHaveAttribute('aria-label', 'Mobile next slide');
+    expect(mobileNext).toHaveAttribute('title', 'Next slide');
+    expect(mobilePrev).not.toHaveTextContent('Prev');
+    expect(mobileNext).not.toHaveTextContent('Next');
+
+    const topBar = document.querySelector('.keynote-top-bar') as HTMLElement;
+    const journeyLink = topBar.querySelector('a[href="/journey"]') as HTMLElement;
+    const adminLink = topBar.querySelector('a[href="/admin"]') as HTMLElement;
+
+    expect(journeyLink).toHaveAttribute('aria-label', 'Career Journey');
+    expect(journeyLink).toHaveAttribute('title', 'Career Journey');
+    expect(journeyLink).toHaveClass('keynote-top-util');
+
+    expect(adminLink).toHaveAttribute('aria-label', 'Analytics');
+    expect(adminLink).toHaveAttribute('title', 'Analytics');
+    expect(adminLink).toHaveClass('keynote-top-util');
+  });
+
+
   it('runs Enterprise Coding Agent 12+ randomized tools trace, ThinkingDrawer, Approval Gate, and final summary', () => {
     vi.useFakeTimers();
 
