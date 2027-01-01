@@ -6,13 +6,13 @@ import {
   Loader2,
   Play,
   Plus,
-  RotateCcw,
   Scale,
   Send,
   Target,
   XCircle,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
+import { DuoPaneLayout, ReplayIconButton } from './KeynotePrimitives';
 import { useTypewriter } from './useTypewriter';
 import { trackEvent } from '../../services/telemetry';
 
@@ -323,24 +323,24 @@ export const AskAskSlide = () => {
       isGuiding={isGuiding}
       headerActions={
         phase > 0 ? (
-          <button
-            type="button"
+          <ReplayIconButton
             onClick={handleReset}
-            className="chrome-btn"
-            aria-label="Replay Agent Eval workflow"
-          >
-            <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-            <span>Replay</span>
-          </button>
+            ariaLabel="Replay Agent Eval workflow"
+          />
         ) : undefined
       }
       blockId="app-askask"
       blockName="Agent Eval Harness"
       filePath="src/components/keynote/AskAskSlide.tsx"
     >
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.96fr_1.04fr]">
-        {/* Left: Tester Playground */}
-        <div className="flex flex-col min-h-0 px-3.5 py-3 gap-2.5 border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-card)]">
+      <DuoPaneLayout
+        desktopGridClass="md:grid-cols-[0.96fr_1.04fr]"
+        activePane={phase >= 4 ? 'lower' : 'upper'}
+        autoScrollEnabled={true}
+        upperClassName="flex flex-col min-h-0 px-3.5 py-3 gap-2.5 border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-card)]"
+        lowerClassName="flex flex-col min-h-[280px] md:min-h-0 px-3.5 py-3 gap-2.5 bg-[var(--ag-canvas)]"
+        upper={
+          <>
           <div className="flex items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--ag-text-strong)]">
               Tester Playground · Draft-05
@@ -375,7 +375,7 @@ export const AskAskSlide = () => {
                   onFocus={handleQuestionFocus}
                   onChange={(e) => handleQuestionChange(e.target.value)}
                   disabled={phase > 0}
-                  placeholder="Click here to type test question..."
+                  placeholder="Type test question..."
                   className="w-full h-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-canvas)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs outline-none"
                 />
               </div>
@@ -383,12 +383,14 @@ export const AskAskSlide = () => {
                 type="button"
                 disabled={!question.trim() || phase > 0}
                 onClick={handleSendQuestion}
-                className={`btn btn-sm btn-primary shrink-0 ${
+                aria-label="Send"
+                title="Send"
+                className={`btn btn-sm btn-primary btn-icon-mobile shrink-0 ${
                   question.trim() && phase === 0 ? 'target-ring guide-focus' : ''
                 }`}
               >
                 <Send className="size-3.5 shrink-0" aria-hidden="true" />
-                <span>Send</span>
+                <span className="hidden sm:inline">Send</span>
               </button>
             </div>
           </div>
@@ -482,7 +484,7 @@ export const AskAskSlide = () => {
                   onFocus={handleExpectedFocus}
                   onChange={(e) => handleExpectedChange(e.target.value)}
                   disabled={phase < 1 || phase >= 3 || isReviewing}
-                  placeholder="Click here after sending to type expected criteria..."
+                  placeholder="Type expected criteria..."
                   className="block w-full rounded-lg border border-[var(--ag-border-strong)] bg-[var(--ag-card)] text-[var(--ag-text-strong)] px-2.5 py-1.5 text-xs resize-none leading-snug outline-none"
                 />
               </div>
@@ -545,10 +547,10 @@ export const AskAskSlide = () => {
               </button>
             )}
           </div>
-        </div>
-
-        {/* Right: Developer Regression Suite */}
-        <div className="flex flex-col min-h-[280px] md:min-h-0 px-3.5 py-3 gap-2.5 bg-[var(--ag-canvas)]">
+        </>
+        }
+        lower={
+          <>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="text-xs font-bold text-[var(--ag-text-strong)]">
               Developer Regression Suite
@@ -650,8 +652,9 @@ export const AskAskSlide = () => {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </>
+        }
+      />
     </BrowserWindow>
   );
 };

@@ -622,4 +622,220 @@ describe('Apple Keynote Showcase Integration', () => {
       await screen.findByText(/Jane Doe/i),
     ).toBeInTheDocument();
   });
+
+  it('uses DuoPaneLayout upper-lower mobile auto-scroll, icon-only chrome controls, and non-blocking Apply Edit bar in StudioSlide', () => {
+    vi.useFakeTimers();
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <Home />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '2. No-Code App Studio' }));
+
+      const studioSlide = document.querySelector('[data-block-id="slide-app-studio"]') as HTMLElement;
+      const studioFrame = document.querySelector('[data-block-id="app-studio"]') as HTMLElement;
+      expect(studioSlide).toHaveClass('is-active');
+
+      const slideScrollTo = vi.fn();
+      studioSlide.scrollTo = slideScrollTo;
+      studioSlide.getBoundingClientRect = () => ({ top: 0, left: 0, right: 360, bottom: 700, width: 360, height: 700, x: 0, y: 0, toJSON: () => ({}) });
+
+      const upperPane = studioFrame.querySelector('[data-pane="upper"]') as HTMLElement | null;
+      const lowerPane = studioFrame.querySelector('[data-pane="lower"]') as HTMLElement | null;
+      expect(upperPane).not.toBeNull();
+      expect(lowerPane).not.toBeNull();
+      upperPane!.getBoundingClientRect = () => ({ top: 0, left: 0, right: 360, bottom: 220, width: 360, height: 220, x: 0, y: 0, toJSON: () => ({}) });
+      lowerPane!.getBoundingClientRect = () => ({ top: 320, left: 0, right: 360, bottom: 680, width: 360, height: 360, x: 0, y: 320, toJSON: () => ({}) });
+
+      // Initial mount must NOT auto-scroll
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).not.toHaveBeenCalled();
+
+      // Mode toggle chrome button collapses text on < 640px
+      const studioWithin = within(studioFrame);
+      const toggleBtn = studioWithin.getByRole('button', { name: 'Try Drag-Crop Demo' });
+      expect(toggleBtn).toHaveClass('chrome-btn', 'btn-icon-mobile');
+      expect(toggleBtn).toHaveAttribute('title', 'Try Drag-Crop Demo');
+      expect(toggleBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent('Try Drag-Crop Demo');
+
+      // Concise App Builder copy
+      expect(
+        studioWithin.getByText(/Toggle/i),
+      ).toBeInTheDocument();
+      expect(
+        studioWithin.getByText(/to click KPI Metrics or drag-crop Submissions Table\./i),
+      ).toBeInTheDocument();
+
+      // Step 0 -> 1 (Visual Edit) scrolls to lower pane (Live Preview)
+      fireEvent.click(studioWithin.getByRole('button', { name: /Visual Edit/i }));
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 308, behavior: 'smooth' });
+
+      // Step 1 -> 2 (Click KPI) keeps Apply Edit bar in normal flow on mobile (non-blocking)
+      fireEvent.click(document.getElementById('studioKpiBlock')!);
+      const applyBtn = studioWithin.getByRole('button', { name: /Apply Edit/i });
+      const applyBar = applyBtn.closest('.ag-animate-msg-enter') as HTMLElement;
+      expect(applyBar).not.toBeNull();
+      expect(applyBar).not.toHaveClass('absolute');
+      expect(applyBar).toHaveClass('shrink-0', 'md:absolute', 'rounded-lg', 'border');
+
+      // Step 2 -> 3 (Apply Edit) scrolls to upper pane (Builder Agent trace)
+      fireEvent.click(applyBtn);
+      act(() => {
+        vi.advanceTimersByTime(10);
+      });
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+
+      // Step 3 -> 4 (Patch finished) scrolls back to lower pane (Live Preview) & shows tight completion copy
+      act(() => {
+        vi.advanceTimersByTime(5500);
+      });
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(studioWithin.getByText('Live preview updated.')).toBeInTheDocument();
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 308, behavior: 'smooth' });
+
+      // Icon-only ReplayIconButton returns to upper pane on click
+      const replayBtn = studioWithin.getByRole('button', { name: 'Replay Studio mission' });
+      expect(replayBtn).toHaveClass('chrome-btn', 'chrome-btn-icon');
+      expect(replayBtn).toHaveAttribute('title', 'Replay');
+      expect(replayBtn.textContent).toBe('');
+
+      fireEvent.click(replayBtn);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
+
+  it('uses DuoPaneLayout mobile auto-scroll on Save T005 / Replay and icon-only controls in AskAskSlide', () => {
+    vi.useFakeTimers();
+    const originalMatchMedia = window.matchMedia;
+    Object.defineProperty(window, 'matchMedia', {
+      writable: true,
+      configurable: true,
+      value: vi.fn().mockImplementation((query: string) => ({
+        matches: query === '(max-width: 767px)',
+        media: query,
+        onchange: null,
+        addListener: vi.fn(),
+        removeListener: vi.fn(),
+        addEventListener: vi.fn(),
+        removeEventListener: vi.fn(),
+        dispatchEvent: vi.fn(),
+      })),
+    });
+
+    try {
+      render(
+        <ThemeProvider>
+          <MemoryRouter>
+            <Home />
+          </MemoryRouter>
+        </ThemeProvider>,
+      );
+
+      fireEvent.click(screen.getByRole('button', { name: '3. Use Agent to Improve Agent' }));
+
+      const askSlide = document.querySelector('[data-block-id="slide-agent-eval"]') as HTMLElement;
+      const askFrame = document.querySelector('[data-block-id="app-askask"]') as HTMLElement;
+      expect(askSlide).toHaveClass('is-active');
+
+      const slideScrollTo = vi.fn();
+      askSlide.scrollTo = slideScrollTo;
+      askSlide.getBoundingClientRect = () => ({ top: 0, left: 0, right: 360, bottom: 700, width: 360, height: 700, x: 0, y: 0, toJSON: () => ({}) });
+
+      const upperPane = askFrame.querySelector('[data-pane="upper"]') as HTMLElement | null;
+      const lowerPane = askFrame.querySelector('[data-pane="lower"]') as HTMLElement | null;
+      expect(upperPane).not.toBeNull();
+      expect(lowerPane).not.toBeNull();
+      upperPane!.getBoundingClientRect = () => ({ top: 0, left: 0, right: 360, bottom: 320, width: 360, height: 320, x: 0, y: 0, toJSON: () => ({}) });
+      lowerPane!.getBoundingClientRect = () => ({ top: 340, left: 0, right: 360, bottom: 680, width: 360, height: 340, x: 0, y: 340, toJSON: () => ({}) });
+
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).not.toHaveBeenCalled();
+
+      const askWithin = within(askFrame);
+      const sendBtn = askWithin.getByRole('button', { name: /^Send$/i });
+      expect(sendBtn).toHaveClass('btn', 'btn-sm', 'btn-primary', 'btn-icon-mobile');
+      expect(sendBtn).toHaveAttribute('aria-label', 'Send');
+      expect(sendBtn).toHaveAttribute('title', 'Send');
+      expect(sendBtn.querySelector('span.hidden.sm\\:inline')).toHaveTextContent('Send');
+
+      fireEvent.change(askWithin.getByLabelText(/1\. Tester Question/i), {
+        target: { value: 'Does unused leave carry over past Q1?' },
+      });
+      fireEvent.click(sendBtn);
+
+      fireEvent.change(askWithin.getByLabelText(/Expected Answer \/ Rubric/i), {
+        target: { value: 'Mention 5-day cap and Mar 31 cutoff.' },
+      });
+      fireEvent.click(askWithin.getByRole('button', { name: /^AI Review$/i }));
+      act(() => {
+        vi.advanceTimersByTime(700);
+      });
+
+      // Phases 0..3 stay on upper pane, so no scrollTo yet
+      expect(slideScrollTo).not.toHaveBeenCalled();
+
+      // Save T005 (phase 3 -> 4) scrolls to lower pane (Developer Regression Suite)
+      fireEvent.click(askWithin.getByRole('button', { name: /^Save T005$/i }));
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 328, behavior: 'smooth' });
+
+      // Icon-only ReplayIconButton scrolls back to upper pane (Tester Playground)
+      const replayBtn = askWithin.getByRole('button', { name: 'Replay Agent Eval workflow' });
+      expect(replayBtn).toHaveClass('chrome-btn', 'chrome-btn-icon');
+      expect(replayBtn).toHaveAttribute('title', 'Replay');
+      expect(replayBtn.textContent).toBe('');
+
+      fireEvent.click(replayBtn);
+      act(() => {
+        vi.runAllTimers();
+      });
+      expect(slideScrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'smooth' });
+    } finally {
+      Object.defineProperty(window, 'matchMedia', {
+        writable: true,
+        configurable: true,
+        value: originalMatchMedia,
+      });
+    }
+  });
 });

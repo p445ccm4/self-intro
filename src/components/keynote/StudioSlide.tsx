@@ -9,12 +9,12 @@ import {
   Loader2,
   MousePointerClick,
   Pencil,
-  RotateCcw,
   Search,
   Sparkles,
   Wrench,
 } from 'lucide-react';
 import { BrowserWindow } from './BrowserWindow';
+import { DuoPaneLayout, ReplayIconButton, StepTimelineRow } from './KeynotePrimitives';
 import { trackEvent } from '../../services/telemetry';
 
 type StudioMissionId = 'click_kpi' | 'crop_table';
@@ -316,25 +316,22 @@ export const StudioSlide = () => {
             onClick={() =>
               resetMission(mission === 'click_kpi' ? 'crop_table' : 'click_kpi', false)
             }
-            className="chrome-btn"
+            aria-label={spec.toggleLabel}
+            title={spec.toggleLabel}
+            className="chrome-btn btn-icon-mobile"
           >
             {mission === 'click_kpi' ? (
               <Crop className="size-3.5 shrink-0" aria-hidden="true" />
             ) : (
               <MousePointerClick className="size-3.5 shrink-0" aria-hidden="true" />
             )}
-            <span>{spec.toggleLabel}</span>
+            <span className="hidden sm:inline">{spec.toggleLabel}</span>
           </button>
           {step > 0 && (
-            <button
-              type="button"
+            <ReplayIconButton
               onClick={() => resetMission(mission, true)}
-              className="chrome-btn"
-              aria-label="Replay Studio mission"
-            >
-              <RotateCcw className="size-3.5 shrink-0" aria-hidden="true" />
-              <span>Replay</span>
-            </button>
+              ariaLabel="Replay Studio mission"
+            />
           )}
         </>
       }
@@ -342,9 +339,14 @@ export const StudioSlide = () => {
       blockName="No-Code AI App Studio"
       filePath="src/components/keynote/StudioSlide.tsx"
     >
-      <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-[0.84fr_1.16fr]">
-        {/* Left: Agent Workbench Panel */}
-        <div className="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0 max-h-[220px] md:max-h-none">
+      <DuoPaneLayout
+        desktopGridClass="md:grid-cols-[0.84fr_1.16fr]"
+        activePane={step === 0 || step === 3 ? 'upper' : 'lower'}
+        autoScrollEnabled={true}
+        upperClassName="border-b md:border-b-0 md:border-r border-[var(--ag-border)] bg-[var(--ag-canvas)] flex flex-col min-h-0 max-h-[220px] md:max-h-none"
+        lowerClassName="preview-stage-mat min-h-[360px] md:min-h-0 relative"
+        upper={
+          <>
           <div className="px-3 py-2 border-b border-[var(--ag-border)] bg-[var(--ag-card)] flex items-center justify-between text-xs font-semibold text-[var(--ag-text-muted)]">
             <span className="inline-flex items-center gap-1.5 text-[var(--ag-text-strong)]">
               <Sparkles className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
@@ -383,12 +385,8 @@ export const StudioSlide = () => {
           >
             <div className="ag-turn-card text-[var(--ag-text)]">
               <strong className="text-[var(--ag-text-strong)]">App Builder:</strong> Toggle{' '}
-              <strong className="text-[var(--ag-text-strong)]">Visual Edit</strong> on the live
-              preview to{' '}
-              {mission === 'click_kpi'
-                ? 'click the KPI Metrics block'
-                : 'drag-crop across the Submissions Table'}{' '}
-              and patch the app in plain English.
+              <strong className="text-[var(--ag-text-strong)]">Visual Edit</strong> to click KPI
+              Metrics or drag-crop Submissions Table.
             </div>
 
             {chatUserMention && (
@@ -416,48 +414,21 @@ export const StudioSlide = () => {
                   <span className="font-mono text-[var(--ag-teal)]">{spec.targetTag}</span>
                 </div>
 
-                {patchSteps.map((st) => {
-                  const animCls =
-                    st.anim === 'enter'
-                      ? 'ag-animate-step-enter'
-                      : st.anim === 'done'
-                        ? 'ag-animate-step-done'
-                        : '';
-                  return (
-                    <div
-                      key={st.id}
-                      className={`ag-step-row flex items-center justify-between gap-2 ${animCls}`}
-                    >
-                      <span className="flex min-w-0 items-center gap-1.5">
-                        {st.status === 'running' ? (
-                          <Loader2
-                            className="size-3.5 shrink-0 animate-spin text-[var(--ag-vibrant-orange)]"
-                            aria-hidden="true"
-                          />
-                        ) : (
-                          <CheckCircle2
-                            className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
-                            aria-hidden="true"
-                          />
-                        )}
-                        <FileCode2
-                          className="size-3.5 shrink-0 text-[var(--ag-teal)]"
-                          aria-hidden="true"
-                        />
-                        <span className="truncate text-[var(--ag-text-strong)]">{st.label}</span>
-                      </span>
-                      <span
-                        className={`shrink-0 font-mono text-[11px] font-semibold tabular-nums ${
-                          st.status === 'running'
-                            ? 'text-[var(--ag-vibrant-orange)]'
-                            : 'text-[var(--ag-emerald)]'
-                        }`}
-                      >
-                        {st.status === 'running' ? 'Running...' : st.statusText}
-                      </span>
-                    </div>
-                  );
-                })}
+                {patchSteps.map((st) => (
+                  <StepTimelineRow
+                    key={st.id}
+                    status={st.status}
+                    anim={st.anim}
+                    icon={
+                      <FileCode2
+                        className="size-3.5 shrink-0 text-[var(--ag-teal)]"
+                        aria-hidden="true"
+                      />
+                    }
+                    label={st.label}
+                    statusText={st.statusText}
+                  />
+                ))}
 
                 {step === 4 && (
                   <div className="ag-animate-msg-enter rounded-md border border-[var(--ag-emerald)]/45 bg-[var(--ag-emerald)]/10 px-2.5 py-1.5 text-[11px] text-[var(--ag-text-strong)] flex items-center gap-1.5">
@@ -465,16 +436,15 @@ export const StudioSlide = () => {
                       className="size-3.5 shrink-0 text-[var(--ag-emerald)]"
                       aria-hidden="true"
                     />
-                    <span>Live preview updated — DOM morph verified cleanly.</span>
+                    <span>Live preview updated.</span>
                   </div>
                 )}
               </div>
             )}
           </div>
-        </div>
-
-        {/* Right: Authentic Preview Stage Mat + Browser Window */}
-        <div className="preview-stage-mat min-h-[360px] md:min-h-0 relative">
+        </>
+        }
+        lower={
           <div className={`preview-browser-window relative ${isVisualEditActive ? 'is-editing' : ''}`}>
             <div className="preview-browser-chrome">
               <div className="flex items-center gap-2 min-w-0">
@@ -736,7 +706,7 @@ export const StudioSlide = () => {
             </div>
 
             {step === 2 && (
-              <div className="ag-animate-msg-enter absolute left-3 right-3 bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg px-3 py-2 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div className="ag-animate-msg-enter shrink-0 mx-2.5 mb-2 md:mx-0 md:mb-0 md:absolute md:left-3 md:right-3 md:bottom-2.5 z-20 bg-[var(--ag-card)] border border-[var(--ag-primary-red)] rounded-lg md:rounded-lg md:border md:shadow-lg px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <span className="ag-sent-chip shrink-0">{spec.targetTag}</span>
                   <span className="text-xs text-[var(--ag-text-strong)] truncate">{spec.desc}</span>
@@ -758,8 +728,8 @@ export const StudioSlide = () => {
               </div>
             )}
           </div>
-        </div>
-      </div>
+        }
+      />
     </BrowserWindow>
   );
 };
