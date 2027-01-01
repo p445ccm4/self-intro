@@ -281,7 +281,7 @@ describe('Apple Keynote Showcase Integration', () => {
   });
 
 
-  it('runs Enterprise Coding Agent 12+ randomized tools trace, ThinkingDrawer, Approval Gate, and final summary', () => {
+  it('runs Enterprise Coding Agent chronological pre/post tools, auto-collapse, Approval Gate, streamed .prose-ag summary, and mid-stream Replay', () => {
     vi.useFakeTimers();
 
     render(
@@ -295,15 +295,18 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(screen.getByRole('button', { name: /Start Interactive Tour/i }));
     expect(document.querySelectorAll('.mission-bar').length).toBe(0);
 
-    const wbSpotlight = document
-      .querySelector('[data-block-id="app-workbench"] .guide-spotlight-backdrop');
+    const wbFrame = document.querySelector('[data-block-id="app-workbench"]') as HTMLElement;
+    expect(wbFrame).not.toBeNull();
+    const wb = within(wbFrame);
+
+    const wbSpotlight = wbFrame.querySelector('.guide-spotlight-backdrop');
     expect(wbSpotlight).toHaveClass('is-active');
 
-    const sendBtn = screen.getAllByRole('button', { name: /^Send$/i })[0];
+    const sendBtn = wb.getByRole('button', { name: /^Send$/i });
     expect(sendBtn).toBeDisabled();
 
     fireEvent.click(
-      screen.getByRole('button', { name: /Workbench engineering prompt composer/i }),
+      wb.getByRole('button', { name: /Workbench engineering prompt composer/i }),
     );
     act(() => {
       vi.advanceTimersByTime(1500);
@@ -313,7 +316,13 @@ describe('Apple Keynote Showcase Integration', () => {
     fireEvent.click(sendBtn);
     expect(wbSpotlight).not.toHaveClass('is-active');
 
-    const thinkingBtn = screen.getByRole('button', { name: /Antigravity Thinking/i });
+    // Assistant metadata header inside .ag-turn-card shows model and mode
+    const turnCard = wbFrame.querySelector('.ag-turn-card') as HTMLElement;
+    expect(turnCard).not.toBeNull();
+    expect(within(turnCard).getByText('gemini-2.5-pro')).toBeInTheDocument();
+    expect(within(turnCard).getByText('Ask First')).toBeInTheDocument();
+
+    const thinkingBtn = wb.getByRole('button', { name: /Antigravity Thinking/i });
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
 
     // 10 pre-approval steps * max (980 + 70) + 90 = 10,590ms worst-case jitter
@@ -321,25 +330,112 @@ describe('Apple Keynote Showcase Integration', () => {
       vi.advanceTimersByTime(12000);
     });
 
-    expect(screen.getByText('Used 10 tools')).toBeInTheDocument();
+    const preTimelineEl = wbFrame.querySelector('[data-timeline="pre"]') as HTMLElement;
+    expect(preTimelineEl).not.toBeNull();
+    const preToggleBtn = within(preTimelineEl).getByRole('button', { name: /Used 10 tools/i });
+    expect(preToggleBtn).toHaveAttribute('aria-expanded', 'true');
+
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(thinkingBtn);
     expect(thinkingBtn).toHaveAttribute('aria-expanded', 'true');
     expect(wbSpotlight).toHaveClass('is-active');
 
-    const approveBtn = screen.getByRole('button', { name: /Approve & Continue/i });
+    const approvalCard = wbFrame.querySelector('[data-approval-card="true"]') as HTMLElement;
+    expect(approvalCard).not.toBeNull();
+    expect(within(approvalCard).getByText('Approval Required:')).toBeInTheDocument();
+    expect(within(approvalCard).getByText('edit_file')).toBeInTheDocument();
+    expect(within(approvalCard).getByText('PENDING')).toBeInTheDocument();
+    expect(within(approvalCard).getByText('src/api/claims.py')).toBeInTheDocument();
+    expect(approvalCard.querySelector('details')).toBeNull();
+    expect(approvalCard.querySelector('.diff-table')).not.toBeNull();
+
+    const approveBtn = wb.getByRole('button', { name: /Approve & Continue/i });
     expect(approveBtn).toHaveTextContent('Approve');
     fireEvent.click(approveBtn);
     expect(wbSpotlight).not.toHaveClass('is-active');
 
-    // 4 post-approval steps * max (980 + 70) + 90 = 4,290ms worst-case jitter
+    // Pre-approval timeline auto-collapses when Approve starts post-approval tools, and stays toggleable
+    expect(preToggleBtn).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(preToggleBtn);
+    expect(preToggleBtn).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(preToggleBtn);
+    expect(preToggleBtn).toHaveAttribute('aria-expanded', 'false');
+
+    // Approval card transitions to APPROVED and collapses diff inside <details>
+    expect(within(approvalCard).getByText('APPROVED')).toBeInTheDocument();
+    const collapsedDiff = approvalCard.querySelector('details');
+    expect(collapsedDiff).not.toBeNull();
+    expect(collapsedDiff).not.toHaveAttribute('open');
+
+    // 4 post-approval steps * max (980 + 70) + 90 = 4,290ms worst-case jitter;
+    // at 4400ms we are guaranteed inside 'streaming_response' (typewriter takes 4,510ms).
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(4400);
     });
 
-    expect(screen.getByText('Used 14 tools')).toBeInTheDocument();
-    expect(screen.getAllByText(/18 passed in 0\.74s/i).length).toBeGreaterThan(0);
-    expect(screen.getByText('Completed')).toBeInTheDocument();
+    // Post-approval timeline renders BELOW ApprovalCard
+    const postTimelineEl = wbFrame.querySelector('[data-timeline="post"]') as HTMLElement;
+    expect(postTimelineEl).not.toBeNull();
+    expect(
+      preTimelineEl.compareDocumentPosition(approvalCard) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+    expect(
+      approvalCard.compareDocumentPosition(postTimelineEl) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+
+    expect(within(postTimelineEl).getByText('Used 4 tools')).toBeInTheDocument();
+    expect(wb.getByText('Streaming response...')).toBeInTheDocument();
+    const proseEl = wbFrame.querySelector('.prose-ag') as HTMLElement;
+    expect(proseEl).not.toBeNull();
+    expect(proseEl.querySelector('.typing-caret')).not.toBeNull();
+
+    // Complete typewriter streaming into phase === 'done'
+    act(() => {
+      vi.advanceTimersByTime(4800);
+    });
+
+    expect(wb.queryByText('Streaming response...')).toBeNull();
+    expect(proseEl.querySelector('.typing-caret')).toBeNull();
+    expect(
+      within(proseEl).getByRole('heading', { level: 3, name: 'Rate Limiting Implemented' }),
+    ).toBeInTheDocument();
+    expect(wb.getAllByText(/18 passed in 0\.74s/i).length).toBeGreaterThan(0);
+    expect(within(turnCard).getByText('14.2k tokens')).toBeInTheDocument();
+
+    // Replay cleanly resets from done, and also cancels cleanly mid-stream
+    const replayBtn = wb.getByRole('button', { name: 'Replay Coding Agent workflow' });
+    fireEvent.click(replayBtn);
+    expect(
+      wb.getByText('Click composer below to run 14 sandboxed tools, web search & diff approval.'),
+    ).toBeInTheDocument();
+
+    // Re-run up to streaming_response and cancel mid-stream via Replay
+    fireEvent.click(
+      wb.getByRole('button', { name: /Workbench engineering prompt composer/i }),
+    );
+    act(() => {
+      vi.advanceTimersByTime(1500);
+    });
+    fireEvent.click(wb.getByRole('button', { name: /^Send$/i }));
+    act(() => {
+      vi.advanceTimersByTime(12000);
+    });
+    fireEvent.click(wb.getByRole('button', { name: /Approve & Continue/i }));
+    act(() => {
+      vi.advanceTimersByTime(4400);
+    });
+    expect(wb.getByText('Streaming response...')).toBeInTheDocument();
+
+    fireEvent.click(wb.getByRole('button', { name: 'Replay Coding Agent workflow' }));
+    act(() => {
+      vi.advanceTimersByTime(10000);
+    });
+    expect(wb.queryByText('Streaming response...')).toBeNull();
+    expect(wbFrame.querySelector('.prose-ag')).toBeNull();
+    expect(wbFrame.querySelector('.typing-caret')).toBeNull();
+    expect(
+      wb.getByText('Click composer below to run 14 sandboxed tools, web search & diff approval.'),
+    ).toBeInTheDocument();
   });
 
   it('renders WorkbenchSlide with icon-only Replay, inline non-overhanging guide tips, concise copy, and responsive Send/metadata', () => {
@@ -401,7 +497,7 @@ describe('Apple Keynote Showcase Integration', () => {
     });
     fireEvent.click(wb.getByRole('button', { name: /Approve & Continue/i }));
     act(() => {
-      vi.advanceTimersByTime(5500);
+      vi.advanceTimersByTime(9500);
     });
 
     const replayBtn = wb.getByRole('button', { name: 'Replay Coding Agent workflow' });

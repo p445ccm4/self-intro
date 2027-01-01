@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   ArrowDown,
   ArrowRight,
@@ -7,6 +7,8 @@ import {
   Check,
   CheckCircle2,
   ChevronRight,
+  Clock,
+  Coins,
   Cpu,
   ExternalLink,
   FileEdit,
@@ -30,7 +32,13 @@ import { ReplayIconButton } from './KeynotePrimitives';
 import { useTypewriter } from './useTypewriter';
 import { trackEvent } from '../../services/telemetry';
 
-type Phase = 'idle' | 'running_pre' | 'awaiting_approval' | 'running_post' | 'done';
+type Phase =
+  | 'idle'
+  | 'running_pre'
+  | 'awaiting_approval'
+  | 'running_post'
+  | 'streaming_response'
+  | 'done';
 type StepAnim = 'enter' | 'done';
 type StepStatus = 'running' | 'done';
 
@@ -242,6 +250,17 @@ const THINKING_SEGMENTS = [
   'Delegating Redis key-isolation audit to subagent before preparing diff approval gate...',
 ];
 
+const FINAL_RESPONSE_MD = [
+  '### Rate Limiting Implemented',
+  '',
+  'Added Redis-backed sliding-window rate limiting to `src/api/claims.py` and verified all boundary cases:',
+  '',
+  '- **Endpoint Guard**: Applied `@rate_limit(30/min)` and `X-RateLimit-Limit` header in `src/api/claims.py`.',
+  '- **Coverage**: Added 4 boundary tests (`200` under quota, `429` over 30 req/min, `Retry-After`, user key isolation) in `tests/test_claims_rate_limit.py`.',
+  '',
+  '> Verification: `uv run pytest -q` — **18 passed in 0.74s**',
+].join('\n');
+
 function shufflePool<T>(items: readonly T[]): T[] {
   const copy = [...items];
   for (let i = copy.length - 1; i > 0; i -= 1) {
@@ -293,6 +312,120 @@ function renderPromptWithChip(prompt: string) {
     </>
   );
 }
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  const pattern = /(`[^`]+`|\*\*[^*]+\*\*)/g;
+  let lastIdx = 0;
+  let match: RegExpExecArray | null;
+  let key = 0;
+
+  while ((match = pattern.exec(text)) !== null) {
+    if (match.index > lastIdx) {
+      nodes.push(text.slice(lastIdx, match.index));
+    }
+    const token = match[0];
+    if (token.startsWith('`')) {
+      nodes.push(<code key={key++}>{token.slice(1, -1)}</code>);
+    } else {
+      nodes.push(<strong key={key++}>{token.slice(2, -2)}</strong>);
+    }
+    lastIdx = pattern.lastIndex;
+  }
+
+  if (lastIdx < text.length) {
+    nodes.push(text.slice(lastIdx));
+  }
+
+  return nodes;
+}
+
+type MdBlock =
+  | { kind: 'h3'; text: string }
+  | { kind: 'ul'; items: string[] }
+  | { kind: 'blockquote'; text: string }
+  | { kind: 'p'; text: string };
+
+const MarkdownResponseView = ({
+  content,
+  isStreaming,
+}: {
+  content: string;
+  isStreaming: boolean;
+}) => {
+  const blocks = useMemo<MdBlock[]>(() => {
+    const out: MdBlock[] = [];
+    for (const line of content.split('\n')) {
+      if (line.trim() === '') continue;
+      if (line.startsWith('### ')) {
+        out.push({ kind: 'h3', text: line.slice(4) });
+      } else if (line.startsWith('- ')) {
+        const last = out[out.length - 1];
+        if (last && last.kind === 'ul') {
+          last.items.push(line.slice(2));
+        } else {
+          out.push({ kind: 'ul', items: [line.slice(2)] });
+        }
+      } else if (line.startsWith('> ')) {
+        out.push({ kind: 'blockquote', text: line.slice(2) });
+      } else {
+        out.push({ kind: 'p', text: line });
+      }
+    }
+    return out;
+  }, [content]);
+
+  const caret = isStreaming ? <span className="typing-caret" aria-hidden="true" /> : null;
+
+  return (
+    <div className="prose-ag ag-animate-msg-enter">
+      {blocks.length === 0 ? (
+        <p>{caret}</p>
+      ) : (
+        blocks.map((block, idx) => {
+          const isLastBlock = idx === blocks.length - 1;
+          if (block.kind === 'h3') {
+            return (
+              <h3 key={idx}>
+                {renderInlineMarkdown(block.text)}
+                {isLastBlock ? caret : null}
+              </h3>
+            );
+          }
+          if (block.kind === 'ul') {
+            return (
+              <ul key={idx}>
+                {block.items.map((item, itemIdx) => {
+                  const isLastItem = isLastBlock && itemIdx === block.items.length - 1;
+                  return (
+                    <li key={itemIdx}>
+                      {renderInlineMarkdown(item)}
+                      {isLastItem ? caret : null}
+                    </li>
+                  );
+                })}
+              </ul>
+            );
+          }
+          if (block.kind === 'blockquote') {
+            return (
+              <blockquote key={idx}>
+                {renderInlineMarkdown(block.text)}
+                {isLastBlock ? caret : null}
+              </blockquote>
+            );
+          }
+          return (
+            <p key={idx}>
+              {renderInlineMarkdown(block.text)}
+              {isLastBlock ? caret : null}
+            </p>
+          );
+        })
+      )}
+    </div>
+  );
+};
 
 interface DiffTableViewProps {
   rows: DiffRow[];
@@ -386,9 +519,15 @@ interface ToolTimelineViewProps {
   steps: ToolStepState[];
   isOpen: boolean;
   onToggle: () => void;
+  timelineKind: 'pre' | 'post';
 }
 
-const ToolTimelineView = ({ steps, isOpen, onToggle }: ToolTimelineViewProps) => {
+const ToolTimelineView = ({
+  steps,
+  isOpen,
+  onToggle,
+  timelineKind,
+}: ToolTimelineViewProps) => {
   if (steps.length === 0) return null;
 
   const activeStep = [...steps].reverse().find((s) => s.status === 'running') ?? null;
@@ -396,7 +535,10 @@ const ToolTimelineView = ({ steps, isOpen, onToggle }: ToolTimelineViewProps) =>
   const breakdown = uniqueNames.slice(0, 5).join(', ') + (uniqueNames.length > 5 ? ', ...' : '');
 
   return (
-    <div className="ag-animate-step-enter rounded-lg border border-[var(--ag-border)] bg-[var(--ag-canvas)]/60">
+    <div
+      data-timeline={timelineKind}
+      className="ag-animate-step-enter rounded-lg border border-[var(--ag-border)] bg-[var(--ag-canvas)]/60"
+    >
       <button
         type="button"
         onClick={onToggle}
@@ -566,6 +708,7 @@ interface ApprovalCardViewProps {
 
 const ApprovalCardView = ({ approved, sweep, onApprove }: ApprovalCardViewProps) => (
   <div
+    data-approval-card="true"
     className={`ag-approval-card ag-animate-msg-enter space-y-2 ${
       approved ? 'is-approved' : 'guide-focus'
     } ${sweep ? 'ag-animate-step-done' : ''}`}
@@ -578,8 +721,11 @@ const ApprovalCardView = ({ approved, sweep, onApprove }: ApprovalCardViewProps)
           }`}
           aria-hidden="true"
         />
-        <span className="truncate">
-          Ask First · <code className="font-mono text-[var(--ag-teal)]">edit_file({TARGET_FILE})</code>
+        <span className="inline-flex min-w-0 flex-wrap items-center gap-1 leading-snug">
+          <span>Approval Required:</span>
+          <code className="font-mono text-xs font-semibold text-[var(--ag-teal)]">
+            edit_file
+          </code>
         </span>
       </div>
       <span
@@ -587,11 +733,29 @@ const ApprovalCardView = ({ approved, sweep, onApprove }: ApprovalCardViewProps)
           approved ? 'text-[var(--ag-emerald)]' : 'text-[var(--ag-vibrant-orange)]'
         }`}
       >
-        {approved ? 'Approved' : 'Waiting'}
+        {approved ? 'APPROVED' : 'PENDING'}
       </span>
     </div>
 
-    <DiffTableView rows={CLAIMS_DIFF_ROWS} />
+    <div className="flex flex-wrap items-baseline gap-x-1.5 gap-y-0.5 text-xs text-[var(--ag-text)]">
+      <span className="text-[var(--ag-text-muted)]">Target:</span>
+      <code className="min-w-0 break-all font-mono font-semibold text-[var(--ag-text-strong)]">
+        {TARGET_FILE}
+      </code>
+    </div>
+
+    {approved ? (
+      <details className="pt-0.5">
+        <summary className="cursor-pointer select-none text-[11px] font-medium text-[var(--ag-text-muted)] hover:text-[var(--ag-text-strong)]">
+          Inspect approved diff (+4 / -2 lines)
+        </summary>
+        <div className="mt-1.5">
+          <DiffTableView rows={CLAIMS_DIFF_ROWS} />
+        </div>
+      </details>
+    ) : (
+      <DiffTableView rows={CLAIMS_DIFF_ROWS} />
+    )}
 
     <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5">
       <span className="inline-flex items-center gap-1.5 text-[11px] text-[var(--ag-text)]">
@@ -635,19 +799,26 @@ export const WorkbenchSlide = () => {
   const [isTyping, setIsTyping] = useState(false);
   const [typedReady, setTypedReady] = useState(false);
 
-  const [steps, setSteps] = useState<ToolStepState[]>([]);
+  const [preSteps, setPreSteps] = useState<ToolStepState[]>([]);
+  const [postSteps, setPostSteps] = useState<ToolStepState[]>([]);
+  const [responseText, setResponseText] = useState('');
+
   const [thinkingOpen, setThinkingOpen] = useState(true);
   const [thoughtLines, setThoughtLines] = useState<string[]>([THINKING_SEGMENTS[0]]);
   const [thoughtDurationSec, setThoughtDurationSec] = useState<string | null>(null);
+  const [turnDurationSec, setTurnDurationSec] = useState<string | null>(null);
 
-  const [timelineOpen, setTimelineOpen] = useState(true);
+  const [preTimelineOpen, setPreTimelineOpen] = useState(true);
+  const [postTimelineOpen, setPostTimelineOpen] = useState(true);
   const [approvalDoneSweep, setApprovalDoneSweep] = useState(false);
 
   const timersRef = useRef<number[]>([]);
   const streamRef = useRef<HTMLDivElement | null>(null);
   const preStartMsRef = useRef<number>(0);
   const thinkingUserToggledRef = useRef(false);
-  const { start: startTypewriter, cancel: cancelTypewriter } = useTypewriter();
+  const postTimelineUserToggledRef = useRef(false);
+  const { start: startPromptTypewriter, cancel: cancelPromptTypewriter } = useTypewriter();
+  const { start: startResponseTypewriter, cancel: cancelResponseTypewriter } = useTypewriter();
 
   const clearAllTimers = useCallback(() => {
     for (const id of timersRef.current) {
@@ -659,15 +830,16 @@ export const WorkbenchSlide = () => {
   useEffect(() => {
     return () => {
       clearAllTimers();
-      cancelTypewriter();
+      cancelPromptTypewriter();
+      cancelResponseTypewriter();
     };
-  }, [clearAllTimers, cancelTypewriter]);
+  }, [clearAllTimers, cancelPromptTypewriter, cancelResponseTypewriter]);
 
   useEffect(() => {
     if (streamRef.current) {
       streamRef.current.scrollTop = streamRef.current.scrollHeight;
     }
-  }, [steps, phase]);
+  }, [preSteps, postSteps, phase, responseText]);
 
   const schedule = useCallback((fn: () => void, ms: number) => {
     const id = window.setTimeout(fn, ms);
@@ -675,7 +847,8 @@ export const WorkbenchSlide = () => {
   }, []);
 
   const runStepsSequentially = useCallback(
-    (specs: ToolSpec[], onComplete: () => void) => {
+    (target: 'pre' | 'post', specs: ToolSpec[], onComplete: () => void) => {
+      const setTargetSteps = target === 'pre' ? setPreSteps : setPostSteps;
       let index = 0;
 
       const runNext = () => {
@@ -688,20 +861,22 @@ export const WorkbenchSlide = () => {
         const stepId = spec.id;
         const jitterMs = 420 + Math.floor(Math.random() * 561);
 
-        setSteps((prev) => [...prev, { ...spec, status: 'running', anim: 'enter' }]);
+        setTargetSteps((prev) => [...prev, { ...spec, status: 'running', anim: 'enter' }]);
 
-        if (index === 3) {
-          setThoughtLines(THINKING_SEGMENTS.slice(0, 2));
-        } else if (index === 6) {
-          setThoughtLines(THINKING_SEGMENTS.slice(0, 3));
+        if (target === 'pre') {
+          if (index === 3) {
+            setThoughtLines(THINKING_SEGMENTS.slice(0, 2));
+          } else if (index === 6) {
+            setThoughtLines(THINKING_SEGMENTS.slice(0, 3));
+          }
         }
 
         schedule(() => {
-          setSteps((prev) =>
+          setTargetSteps((prev) =>
             prev.map((s) => (s.id === stepId ? { ...s, status: 'done', anim: 'done' } : s)),
           );
           schedule(() => {
-            setSteps((prev) =>
+            setTargetSteps((prev) =>
               prev.map((s) => (s.id === stepId ? { ...s, anim: undefined } : s)),
             );
           }, 720);
@@ -716,28 +891,37 @@ export const WorkbenchSlide = () => {
 
   const handleReplay = useCallback(() => {
     clearAllTimers();
-    cancelTypewriter();
+    cancelPromptTypewriter();
+    cancelResponseTypewriter();
     setPhase('idle');
     setTypedText('');
     setIsTyping(false);
     setTypedReady(false);
-    setSteps([]);
+    setPreSteps([]);
+    setPostSteps([]);
+    setResponseText('');
     setThinkingOpen(true);
     thinkingUserToggledRef.current = false;
     setThoughtLines([THINKING_SEGMENTS[0]]);
     setThoughtDurationSec(null);
-    setTimelineOpen(true);
+    setTurnDurationSec(null);
+    setPreTimelineOpen(true);
+    setPostTimelineOpen(true);
+    postTimelineUserToggledRef.current = false;
     setApprovalDoneSweep(false);
     trackEvent('interaction', 'workbench_replay', { target: 'claims-rate-limit' });
-  }, [cancelTypewriter, clearAllTimers]);
+  }, [cancelPromptTypewriter, cancelResponseTypewriter, clearAllTimers]);
 
   const isBusy =
-    phase === 'running_pre' || phase === 'awaiting_approval' || phase === 'running_post';
+    phase === 'running_pre' ||
+    phase === 'awaiting_approval' ||
+    phase === 'running_post' ||
+    phase === 'streaming_response';
 
   const handleComposerActivate = () => {
     if (isBusy || isTyping || typedReady || phase === 'done') return;
     setIsTyping(true);
-    startTypewriter(
+    startPromptTypewriter(
       FLAGSHIP_PROMPT,
       (slice) => setTypedText(slice),
       () => {
@@ -751,20 +935,26 @@ export const WorkbenchSlide = () => {
   const handleSend = () => {
     if (isBusy || !typedReady) return;
     clearAllTimers();
+    cancelResponseTypewriter();
     setPhase('running_pre');
-    setSteps([]);
+    setPreSteps([]);
+    setPostSteps([]);
+    setResponseText('');
     setThinkingOpen(true);
     thinkingUserToggledRef.current = false;
     setThoughtLines([THINKING_SEGMENTS[0]]);
     setThoughtDurationSec(null);
-    setTimelineOpen(true);
+    setTurnDurationSec(null);
+    setPreTimelineOpen(true);
+    setPostTimelineOpen(true);
+    postTimelineUserToggledRef.current = false;
     setApprovalDoneSweep(false);
     preStartMsRef.current = Date.now();
 
     trackEvent('interaction', 'workbench_send_prompt', { target: 'claims-rate-limit' });
 
     const preTrace = [...OPENING_STEPS, ...shufflePool(EXPLORATION_POOL)];
-    runStepsSequentially(preTrace, () => {
+    runStepsSequentially('pre', preTrace, () => {
       const elapsedSec = Math.max(1.2, (Date.now() - preStartMsRef.current) / 1000).toFixed(1);
       setThoughtDurationSec(elapsedSec);
       setPhase('awaiting_approval');
@@ -777,23 +967,52 @@ export const WorkbenchSlide = () => {
   const handleApprove = () => {
     if (phase !== 'awaiting_approval') return;
     setPhase('running_post');
+    setPreTimelineOpen(false);
+    setPostTimelineOpen(true);
+    postTimelineUserToggledRef.current = false;
     setApprovalDoneSweep(true);
     schedule(() => setApprovalDoneSweep(false), 740);
     trackEvent('interaction', 'workbench_approve_action', { target: 'claims-rate-limit' });
 
-    runStepsSequentially(POST_APPROVAL_STEPS, () => {
-      setPhase('done');
+    runStepsSequentially('post', POST_APPROVAL_STEPS, () => {
+      setPhase('streaming_response');
+      if (!postTimelineUserToggledRef.current) {
+        setPostTimelineOpen(false);
+      }
       if (!thinkingUserToggledRef.current) {
         setThinkingOpen(false);
       }
-      trackEvent('interaction', 'workbench_mission_complete', { target: 'claims-rate-limit' });
+      startResponseTypewriter(
+        FINAL_RESPONSE_MD,
+        (slice) => setResponseText(slice),
+        () => {
+          const totalSec = Math.max(
+            1.8,
+            (Date.now() - preStartMsRef.current) / 1000,
+          ).toFixed(1);
+          setTurnDurationSec(totalSec);
+          setPhase('done');
+          trackEvent('interaction', 'workbench_mission_complete', {
+            target: 'claims-rate-limit',
+          });
+        },
+        10,
+      );
     });
   };
 
   const thoughtText = useMemo(() => thoughtLines.join('\n'), [thoughtLines]);
   const showApprovalCard =
-    phase === 'awaiting_approval' || phase === 'running_post' || phase === 'done';
-  const approvalGranted = phase === 'running_post' || phase === 'done';
+    phase === 'awaiting_approval' ||
+    phase === 'running_post' ||
+    phase === 'streaming_response' ||
+    phase === 'done';
+  const approvalGranted =
+    phase === 'running_post' || phase === 'streaming_response' || phase === 'done';
+  const showPostTimeline = approvalGranted;
+  const showResponse = phase === 'streaming_response' || phase === 'done';
+  const displayDurationSec = turnDurationSec ?? thoughtDurationSec;
+
   const showComposerGuide = phase === 'idle' && !isTyping && !typedReady;
   const showSendGuide = phase === 'idle' && typedReady && !isTyping;
   const composerInactive = isBusy || isTyping || typedReady || phase === 'done';
@@ -804,7 +1023,7 @@ export const WorkbenchSlide = () => {
       usageNote="Used daily by 3 engineers"
       isGuiding={showComposerGuide || showSendGuide || phase === 'awaiting_approval'}
       headerActions={
-        phase === 'done' ? (
+        phase !== 'idle' ? (
           <ReplayIconButton
             onClick={handleReplay}
             ariaLabel="Replay Coding Agent workflow"
@@ -838,11 +1057,49 @@ export const WorkbenchSlide = () => {
 
               <div
                 className={`ag-turn-card ag-animate-msg-enter space-y-2.5 ${
-                  phase === 'running_pre' || phase === 'running_post'
+                  phase === 'running_pre' ||
+                  phase === 'running_post' ||
+                  phase === 'streaming_response'
                     ? 'ag-streaming-card'
                     : ''
                 } ${phase === 'done' ? 'ag-animate-card-sweep' : ''}`}
               >
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] font-medium text-[var(--ag-text-muted)]">
+                  <span className="inline-flex items-center gap-1 text-[var(--ag-text)]">
+                    <Cpu className="size-3.5 shrink-0 text-[var(--ag-teal)]" aria-hidden="true" />
+                    <span>gemini-2.5-pro</span>
+                  </span>
+                  <span aria-hidden="true">·</span>
+                  <span className="inline-flex items-center gap-1">
+                    <ShieldAlert
+                      className="size-3.5 shrink-0 text-[var(--ag-vibrant-orange)]"
+                      aria-hidden="true"
+                    />
+                    <span>Ask First</span>
+                  </span>
+                  {displayDurationSec && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Clock className="size-3.5 shrink-0" aria-hidden="true" />
+                        <span>{displayDurationSec}s</span>
+                      </span>
+                    </>
+                  )}
+                  {phase === 'done' && (
+                    <>
+                      <span aria-hidden="true">·</span>
+                      <span className="inline-flex items-center gap-1 tabular-nums">
+                        <Coins
+                          className="size-3.5 shrink-0 text-[var(--ag-vibrant-orange)]"
+                          aria-hidden="true"
+                        />
+                        <span>14.2k tokens</span>
+                      </span>
+                    </>
+                  )}
+                </div>
+
                 <ThinkingDrawerView
                   thoughtText={thoughtText}
                   isLive={phase === 'running_pre'}
@@ -855,9 +1112,10 @@ export const WorkbenchSlide = () => {
                 />
 
                 <ToolTimelineView
-                  steps={steps}
-                  isOpen={timelineOpen}
-                  onToggle={() => setTimelineOpen((prev) => !prev)}
+                  timelineKind="pre"
+                  steps={preSteps}
+                  isOpen={preTimelineOpen}
+                  onToggle={() => setPreTimelineOpen((prev) => !prev)}
                 />
 
                 {showApprovalCard && (
@@ -868,24 +1126,34 @@ export const WorkbenchSlide = () => {
                   />
                 )}
 
-                {phase === 'done' && (
-                  <div className="ag-animate-msg-enter rounded-lg border border-[var(--ag-emerald)]/45 bg-[var(--ag-emerald)]/10 px-3 py-2.5 text-xs leading-relaxed text-[var(--ag-text-strong)]">
-                    <div className="flex items-start gap-2">
-                      <CheckCircle2
-                        className="mt-0.5 size-4 shrink-0 text-[var(--ag-emerald)]"
-                        aria-hidden="true"
-                      />
-                      <div>
-                        <strong>Completed</strong> — Added Redis-backed{' '}
-                        <code className="font-mono">@rate_limit(30/min)</code> and{' '}
-                        <code className="font-mono">X-RateLimit-Limit</code> header to{' '}
-                        <code className="font-mono">{TARGET_FILE}</code>, verified Redis key
-                        isolation via subagent audit, generated 4 boundary tests in{' '}
-                        <code className="font-mono">{TEST_FILE}</code>, and confirmed{' '}
-                        <strong className="text-[var(--ag-emerald)]">18 passed in 0.74s</strong>.
+                {showPostTimeline && (
+                  <ToolTimelineView
+                    timelineKind="post"
+                    steps={postSteps}
+                    isOpen={postTimelineOpen}
+                    onToggle={() => {
+                      postTimelineUserToggledRef.current = true;
+                      setPostTimelineOpen((prev) => !prev);
+                    }}
+                  />
+                )}
+
+                {showResponse && (
+                  <>
+                    <MarkdownResponseView
+                      content={responseText}
+                      isStreaming={phase === 'streaming_response'}
+                    />
+                    {phase === 'streaming_response' && (
+                      <div className="flex items-center gap-1.5 text-xs font-medium text-[var(--ag-text-muted)]">
+                        <Loader2
+                          className="size-3.5 shrink-0 animate-spin text-[var(--ag-primary-red)]"
+                          aria-hidden="true"
+                        />
+                        <span>Streaming response...</span>
                       </div>
-                    </div>
-                  </div>
+                    )}
+                  </>
                 )}
               </div>
             </>
